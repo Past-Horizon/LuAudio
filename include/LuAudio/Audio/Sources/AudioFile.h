@@ -2,7 +2,18 @@
 
 #include <LuAudio/Common.h>
 
+#include <cstddef>
+#include <memory>
+
 namespace LuAudio::Audio {
+
+/**
+ * @summary Identifies where encoded audio bytes are stored.
+ */
+enum class AudioSourceKind {
+    File,
+    Memory
+};
 
 /**
  * @summary Identifies a supported audio file format.
@@ -31,10 +42,28 @@ public:
     AudioFile(std::string path, AudioFileType type);
 
     /**
+     * @summary Creates a memory-backed audio description.
+     * @param data Owned encoded audio bytes.
+     * @param type File format.
+     */
+    static AudioFile FromMemory(std::shared_ptr<const std::vector<std::byte>> data,
+        AudioFileType type);
+
+    /**
      * @summary Gets the file path.
      * @returns The file path.
      */
     const std::string& Path() const noexcept;
+    /**
+     * @summary Gets the owned encoded bytes.
+     * @returns The memory buffer, or null for a file-backed description.
+     */
+    std::shared_ptr<const std::vector<std::byte>> Data() const noexcept;
+    /**
+     * @summary Gets the source kind.
+     * @returns Whether the source is file-backed or memory-backed.
+     */
+    AudioSourceKind Kind() const noexcept;
     /**
      * @summary Gets the file format.
      * @returns The file type.
@@ -47,8 +76,10 @@ public:
     bool IsValid() const noexcept;
 
 private:
+    AudioSourceKind kind_ = AudioSourceKind::File;
     std::string path_;
     AudioFileType type_ = AudioFileType::Wav;
+    std::shared_ptr<const std::vector<std::byte>> data_;
 };
 
 }

@@ -19,4 +19,4 @@ options = {
 }
 
 with yt_dlp.YoutubeDL(options) as ydl:
-    ydl.download(["https://youtu.be/sjYD-OUZ1t8?list=RDujZSQJW-3-E"])
+    ydl.download(["https://www.youtube.com/watch?v=79vpLDbYc5w"])

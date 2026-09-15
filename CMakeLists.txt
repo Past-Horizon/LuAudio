@@ -66,6 +66,7 @@ set(LUAUDIO_CORE_SOURCES
     "src/Audio/Sinks/OggFileWriter.cpp"
     "src/Audio/Sinks/WavFileWriter.cpp"
     "src/Audio/Sources/AudioFile.cpp"
+    "src/Audio/Sources/ByteStream.cpp"
     "src/Audio/Sources/Mp3FileReader.cpp"
     "src/Audio/Sources/OggFileReader.cpp"
     "src/Audio/Sources/StreamingAudioReader.cpp"
@@ -89,6 +90,7 @@ set(LUAUDIO_CORE_SOURCES
     "include/LuAudio/Automation/AutomationTrack.h"
     "include/LuAudio/Automation/AutomationSet.h"
     "include/LuAudio/Audio/Sources/AudioFile.h"
+    "include/LuAudio/Audio/Sources/IByteStream.h"
     "include/LuAudio/Audio/Sources/Mp3FileReader.h"
     "include/LuAudio/Audio/Sources/OggFileReader.h"
     "include/LuAudio/Audio/Sources/StreamingAudioReader.h"
@@ -420,6 +422,15 @@ if (BUILD_TESTING AND WIN32)
     )
     target_compile_features(LuAudioStreamingAudioReaderStressTests PRIVATE cxx_std_20)
 
+    add_executable(LuAudioByteStreamTests
+        "tests/Windows/ByteStreamTests.cpp"
+    )
+    target_link_libraries(LuAudioByteStreamTests PRIVATE
+        LuAudioCore
+        GTest::gtest_main
+    )
+    target_compile_features(LuAudioByteStreamTests PRIVATE cxx_std_20)
+
     add_executable(LuAudioProviderTests
         "tests/Windows/Wasapi/WasapiBackendTests.cpp"
         "tests/Windows/Wasapi/WasapiDeviceTests.cpp"
@@ -437,6 +448,7 @@ if (BUILD_TESTING AND WIN32)
     gtest_discover_tests(LuAudioOfflineRendererStressTests)
     gtest_discover_tests(LuAudioOggFileReaderStressTests)
     gtest_discover_tests(LuAudioStreamingAudioReaderStressTests)
+    gtest_discover_tests(LuAudioByteStreamTests)
 
     add_executable(LuAudioWasapiSilenceTest
         "tests/Windows/Wasapi/WasapiSilenceTest.cpp"
