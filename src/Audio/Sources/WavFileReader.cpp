@@ -1,6 +1,7 @@
 #include <LuAudio/Common.h>
 
 #include <LuAudio/Audio/Sources/WavFileReader.h>
+#include <LuAudio/Audio/Sources/IByteStream.h>
 
 #include <array>
 #include <limits>
@@ -42,18 +43,16 @@ public:
 			return InvalidFile("Audio file is not WAV");
 		}
 
-		stream_.open(file.Path(), std::ios::binary);
-		if (!stream_) {
+		stream_ = MakeByteStream(file);
+		if (stream_ == nullptr) {
 			return InvalidFile("Unable to open WAV file");
 		}
-		stream_.seekg(0, std::ios::end);
-		const std::streamoff fileSize = stream_.tellg();
-		if (fileSize < 12) {
+		const std::uint64_t totalBytes = stream_->Size();
+		if (totalBytes < 12) {
 			Close();
 			return InvalidFile("Invalid WAV file size");
 		}
 
-		const std::uint64_t totalBytes = static_cast<std::uint64_t>(fileSize);
 		std::array<std::uint8_t, 12> header{};
 		if (!ReadBytes(0, header.data(), header.size()) ||
 			std::memcmp(header.data(), "RIFF", 4) != 0 ||
@@ -227,10 +226,11 @@ public:
 private:
 	bool ReadBytes(std::uint64_t offset, void* destination, std::size_t size)
 	{
-		stream_.clear();
-		stream_.seekg(static_cast<std::streamoff>(offset), std::ios::beg);
-		return static_cast<bool>(stream_.read(static_cast<char*>(destination),
-			static_cast<std::streamsize>(size)));
+		if (stream_ == nullptr || destination == nullptr || offset > stream_->Size() ||
+			size > stream_->Size() - offset) {
+			return false;
+		}
+		return stream_->Seek(offset) && stream_->Read(destination, size) == size;
 	}
 
 	std::uint64_t FrameCount() const noexcept
@@ -240,9 +240,7 @@ private:
 
 	void Close() noexcept
 	{
-		if (stream_.is_open()) {
-			stream_.close();
-		}
+		stream_.reset();
 		format_ = {};
 		dataOffset_ = 0;
 		dataSize_ = 0;
@@ -252,7 +250,7 @@ private:
 		open_ = false;
 	}
 
-	std::ifstream stream_;
+	std::unique_ptr<IByteStream> stream_;
 	AudioFormat format_;
 	std::uint64_t dataOffset_ = 0;
 	std::uint64_t dataSize_ = 0;
@@ -281,6 +279,11 @@ Result WavFileReader::Open(const AudioFile& file)
 Result WavFileReader::Open(const std::string& path)
 {
 	return Open(AudioFile(path, AudioFileType::Wav));
+}
+
+Result WavFileReader::Open(std::shared_ptr<const std::vector<std::byte>> buffer)
+{
+	return Open(AudioFile::FromMemory(std::move(buffer), AudioFileType::Wav));
 }
 
 Result WavFileReader::Read(AudioBuffer& destination)

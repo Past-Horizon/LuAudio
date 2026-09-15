@@ -33,6 +33,12 @@ public:
      */
     Result Open(const std::string& path);
     /**
+     * @summary Opens WAV bytes from an owned memory buffer.
+     * @param buffer Encoded WAV bytes retained for the reader lifetime.
+     * @returns Operation result.
+     */
+    Result Open(std::shared_ptr<const std::vector<std::byte>> buffer);
+    /**
      * @summary Reads frames into a matching buffer.
      * @param destination Buffer to fill.
      * @returns Operation result.
