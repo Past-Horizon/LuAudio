@@ -25,6 +25,12 @@ public:
      * @returns Operation result.
      */
     Result Open(const AudioFile& file);
+    /**
+     * @summary Opens an Ogg stream from encoded memory.
+     * @param buffer Owned encoded Ogg bytes.
+     * @returns Operation result.
+     */
+    Result Open(std::shared_ptr<const std::vector<std::byte>> buffer);
     Result Read(AudioBuffer& destination) override;
     Result Rewind() override;
     Result Seek(std::uint64_t frame) override;

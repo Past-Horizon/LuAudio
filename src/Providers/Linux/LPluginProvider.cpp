@@ -56,6 +56,6 @@ Audio::Result LPluginProvider::Open(
     return Audio::Result::Success();
 }
 
-#endif
-
 }
+
+#endif

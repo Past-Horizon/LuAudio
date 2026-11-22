@@ -16,6 +16,11 @@ Result Mp3FileReader::Open(const AudioFile& file)
     return reader_.Open(file, AudioFileType::Mp3);
 }
 
+Result Mp3FileReader::Open(std::shared_ptr<const std::vector<std::byte>> buffer)
+{
+    return Open(AudioFile::FromMemory(std::move(buffer), AudioFileType::Mp3));
+}
+
 Result Mp3FileReader::Read(AudioBuffer& destination)
 {
     return reader_.Read(destination);

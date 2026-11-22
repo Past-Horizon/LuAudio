@@ -37,6 +37,12 @@ public:
      */
     Result Open(const AudioFile& file);
     /**
+     * @summary Opens an MP3 stream from owned encoded bytes.
+     * @param buffer Owned encoded audio bytes.
+     * @returns Operation result.
+     */
+    Result Open(std::shared_ptr<const std::vector<std::byte>> buffer);
+    /**
      * @summary Reads frames into a matching destination buffer.
      * @param destination Buffer to fill.
      * @returns Operation result.

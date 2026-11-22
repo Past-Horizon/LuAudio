@@ -11,7 +11,10 @@
 
 #include <mutex>
 
+#include <LuAudio/Audio/Sources/AudioFile.h>
+
 #include <LuAudio/Providers/Windows/WAudioDecoder.h>
+#include <LuAudio/Providers/Windows/WMemoryStream.h>
 
 namespace LuAudio::Providers::Windows {
 
@@ -118,8 +121,17 @@ Audio::Result WAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderIn
         result = outputType->SetGUID(MF_MT_SUBTYPE, MFAudioFormat_Float);
     }
     if (SUCCEEDED(result)) {
-        const std::wstring path(file.Path().begin(), file.Path().end());
-        result = MFCreateSourceReaderFromURL(path.c_str(), nullptr, &reader);
+        if (file.Kind() == Audio::AudioSourceKind::Memory) {
+            IMFByteStream* byteStream = nullptr;
+            result = CreateWMemoryStream(file.Data(), &byteStream);
+            if (SUCCEEDED(result)) {
+                result = MFCreateSourceReaderFromByteStream(byteStream, nullptr, &reader);
+            }
+            Release(byteStream);
+        } else {
+            const std::wstring path(file.Path().begin(), file.Path().end());
+            result = MFCreateSourceReaderFromURL(path.c_str(), nullptr, &reader);
+        }
     }
     if (SUCCEEDED(result)) {
         result = reader->SetCurrentMediaType(MF_SOURCE_READER_FIRST_AUDIO_STREAM, nullptr, outputType);

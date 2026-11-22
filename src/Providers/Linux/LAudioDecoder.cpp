@@ -5,12 +5,13 @@
 #include <algorithm>
 #include <cstdint>
 #include <mutex>
-#include <string>
 
 #include <gst/app/gstappsink.h>
 #include <gst/gst.h>
+#include <gst/pbutils/gstdiscoverer.h>
 
 #include <LuAudio/Providers/Linux/LAudioDecoder.h>
+#include <LuAudio/Providers/Linux/LMemoryStream.h>
 
 namespace LuAudio::Providers::Linux {
 
@@ -24,6 +25,46 @@ void LinkDecodedPad(GstElement*, GstPad* pad, gpointer userData)
     GstPad* sink = gst_element_get_static_pad(convert, "sink");
     if (!gst_pad_is_linked(sink)) gst_pad_link(pad, sink);
     gst_object_unref(sink);
+}
+
+GstClockTime DiscoverDuration(const Audio::AudioFile& file)
+{
+    if (file.Kind() != Audio::AudioSourceKind::File) {
+        return GST_CLOCK_TIME_NONE;
+    }
+
+    GError* error = nullptr;
+    gchar* uri = g_filename_to_uri(file.Path().c_str(), nullptr, &error);
+    if (uri == nullptr) {
+        if (error != nullptr) {
+            g_error_free(error);
+        }
+        return GST_CLOCK_TIME_NONE;
+    }
+
+    GstDiscoverer* discoverer = gst_discoverer_new(5 * GST_SECOND, &error);
+    if (discoverer == nullptr) {
+        g_free(uri);
+        if (error != nullptr) {
+            g_error_free(error);
+        }
+        return GST_CLOCK_TIME_NONE;
+    }
+
+    GstDiscovererInfo* info = gst_discoverer_discover_uri(discoverer, uri, &error);
+    GstClockTime duration = GST_CLOCK_TIME_NONE;
+    if (info != nullptr && gst_discoverer_info_get_result(info) == GST_DISCOVERER_OK) {
+        duration = gst_discoverer_info_get_duration(info);
+    }
+    if (info != nullptr) {
+        gst_discoverer_info_unref(info);
+    }
+    g_object_unref(discoverer);
+    g_free(uri);
+    if (error != nullptr) {
+        g_error_free(error);
+    }
+    return duration;
 }
 
 }
@@ -43,48 +84,58 @@ public:
         destination = {};
         Close();
         if (!file.IsValid()) {
-            return Failure(Audio::ResultCode::InvalidArgument, "Audio file path is empty");
+            return Failure(Audio::ResultCode::InvalidArgument, "Audio source is invalid");
         }
-        GError* error = nullptr;
-        gchar* uri = g_filename_to_uri(file.Path().c_str(), nullptr, &error);
-        if (uri == nullptr) {
-            if (error != nullptr) g_error_free(error);
-            return Failure(Audio::ResultCode::InvalidArgument, "Unable to create Linux media URI");
+        auto* source = LMemoryStream::Create(file);
+        if (source == nullptr) {
+            return Failure(Audio::ResultCode::InvalidArgument, "Unable to open Linux audio source");
         }
         pipeline_ = gst_pipeline_new("luaudio-decoder");
-        auto* source = gst_element_factory_make("uridecodebin", "source");
+        auto* decoder = gst_element_factory_make("decodebin", "decoder");
         auto* convert = gst_element_factory_make("audioconvert", "convert");
         auto* resample = gst_element_factory_make("audioresample", "resample");
-        sink_ = gst_element_factory_make("appsink", "sink");
-        if (pipeline_ == nullptr || source == nullptr || convert == nullptr || resample == nullptr || sink_ == nullptr) {
-            g_free(uri);
+        auto* sink = gst_element_factory_make("appsink", "sink");
+        if (pipeline_ == nullptr || source == nullptr || decoder == nullptr || convert == nullptr ||
+            resample == nullptr || sink == nullptr) {
+            if (source != nullptr) gst_object_unref(source);
+            if (decoder != nullptr) gst_object_unref(decoder);
+            if (convert != nullptr) gst_object_unref(convert);
+            if (resample != nullptr) gst_object_unref(resample);
+            if (sink != nullptr) gst_object_unref(sink);
             Close();
             return Failure(Audio::ResultCode::BackendUnavailable, "Required GStreamer plugins are unavailable");
         }
-        g_object_set(source, "uri", uri, nullptr);
-        g_free(uri);
         auto* caps = gst_caps_new_simple("audio/x-raw", "format", G_TYPE_STRING, "F32LE",
             "layout", G_TYPE_STRING, "interleaved", nullptr);
-        g_object_set(sink_, "caps", caps, "sync", FALSE, "max-buffers", 4, "drop", FALSE, nullptr);
+        g_object_set(sink, "caps", caps, "sync", FALSE, "max-buffers", 4, "drop", FALSE, nullptr);
         gst_caps_unref(caps);
-        gst_bin_add_many(GST_BIN(pipeline_), source, convert, resample, sink_, nullptr);
-        if (!gst_element_link_many(convert, resample, sink_, nullptr)) {
+        gst_bin_add_many(GST_BIN(pipeline_), source, decoder, convert, resample, sink, nullptr);
+        sink_ = sink;
+        if (!gst_element_link(source, decoder) ||
+            !gst_element_link_many(convert, resample, sink_, nullptr)) {
             Close();
             return Failure(Audio::ResultCode::BackendUnavailable, "Unable to configure GStreamer audio conversion");
         }
-        g_signal_connect(source, "pad-added", G_CALLBACK(LinkDecodedPad), convert);
+        g_signal_connect(decoder, "pad-added", G_CALLBACK(LinkDecodedPad), convert);
         if (gst_element_set_state(pipeline_, GST_STATE_PAUSED) == GST_STATE_CHANGE_FAILURE ||
             gst_element_get_state(pipeline_, nullptr, nullptr, 5 * GST_SECOND) == GST_STATE_CHANGE_FAILURE ||
             !ReadCaps()) {
             Close();
             return Failure(Audio::ResultCode::ProcessingFailed, "Unable to open Linux audio stream");
         }
-        gint64 duration = GST_CLOCK_TIME_NONE;
-        if (gst_element_query_duration(pipeline_, GST_FORMAT_TIME, &duration) && duration >= 0)
-            frameCount_ = gst_util_uint64_scale(static_cast<guint64>(duration), sampleRate_, GST_SECOND);
         if (gst_element_set_state(pipeline_, GST_STATE_PLAYING) == GST_STATE_CHANGE_FAILURE) {
             Close();
             return Failure(Audio::ResultCode::BackendUnavailable, "Unable to start GStreamer decoder");
+        }
+        const GstClockTime discoveredDuration = DiscoverDuration(file);
+        if (GST_CLOCK_TIME_IS_VALID(discoveredDuration)) {
+            frameCount_ = gst_util_uint64_scale(discoveredDuration, sampleRate_, GST_SECOND);
+        } else {
+            gint64 duration = GST_CLOCK_TIME_NONE;
+            if (gst_element_query_duration(pipeline_, GST_FORMAT_TIME, &duration) && duration >= 0) {
+                frameCount_ = gst_util_uint64_scale(static_cast<guint64>(duration),
+                    sampleRate_, GST_SECOND);
+            }
         }
         destination.format = {sampleRate_, channelCount_, Audio::SampleType::Float32,
             Audio::ChannelLayout::Interleaved};

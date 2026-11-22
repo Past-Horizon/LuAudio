@@ -3,9 +3,13 @@ out/
 
 # Visual Studio
 .vs/
+.vscode/
 
 # Private/local files
-private/
+private
+reports
+out.txt
+output.txt
 
 # Android build output
 tests/Android/

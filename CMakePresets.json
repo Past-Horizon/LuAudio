@@ -13,10 +13,12 @@
                 "rhs": "Windows"
             },
             "cacheVariables": {
-                "CMAKE_TOOLCHAIN_FILE": "E:/Android/Sdk/ndk/29.0.14206865/build/cmake/android.toolchain.cmake",
-                "CMAKE_SYSTEM_VERSION": "26",
+                "CMAKE_TOOLCHAIN_FILE": "$env{ANDROID_HOME}/ndk/29.0.14206865/build/cmake/android.toolchain.cmake",
+                "CMAKE_SYSTEM_VERSION": "24",
+                "ANDROID_PLATFORM": "android-24",
+                "ANDROID_ABI": "arm64-v8a",
                 "CMAKE_ANDROID_ARCH_ABI": "arm64-v8a",
-                "CMAKE_ANDROID_NDK": "E:/Android/Sdk/ndk/29.0.14206865"
+                "CMAKE_ANDROID_NDK": "$env{ANDROID_HOME}/ndk/29.0.14206865"
             }
         },
         {

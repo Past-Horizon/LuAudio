@@ -1,0 +1,99 @@
+set(LUAUDIO_CORE_SOURCES
+    src/Audio/Contracts/AudioFormat.cpp
+    src/Audio/Contracts/AudioStreamConfig.cpp
+    src/Audio/Contracts/IAudioBackend.cpp
+    src/Audio/Contracts/Result.cpp
+    src/Audio/Rendering/OfflineRenderer.cpp
+    src/Audio/Playback/AudioMixer.cpp
+    src/Audio/Playback/AudioMixerRender.cpp
+    src/Audio/Playback/AudioPlayer.cpp
+    src/Audio/Processing/AudioBuffer.cpp
+    src/Audio/Processing/AudioEffectChain.cpp
+    src/Automation/Automation.cpp
+    src/Audio/Sinks/OggFileWriter.cpp
+    src/Audio/Sinks/WavFileWriter.cpp
+    src/Audio/Sources/AudioFile.cpp
+    src/Audio/Sources/ByteStream.cpp
+    src/Audio/Codecs/Callbacks.cpp
+    src/Audio/Sources/Mp3FileReader.cpp
+    src/Audio/Sources/OggFileReader.cpp
+    src/Audio/Sources/StreamingAudioReader.cpp
+    src/Audio/Sources/WavFileReader.cpp
+    src/Utils/Diagnostics/Log.cpp
+    include/LuAudio/Audio/Contracts/AudioFormat.h
+    include/LuAudio/Audio/Contracts/AudioStreamConfig.h
+    include/LuAudio/Audio/Contracts/AudioBackendFactory.h
+    include/LuAudio/Audio/Contracts/IAudioBackend.h
+    include/LuAudio/Audio/Contracts/IAudioSink.h
+    include/LuAudio/Audio/Contracts/Result.h
+    include/LuAudio/Audio/Playback/AudioMixer.h
+    include/LuAudio/Audio/Playback/AudioPlayer.h
+    include/LuAudio/Audio/Rendering/OfflineRenderer.h
+    include/LuAudio/Audio/Processing/AudioBuffer.h
+    include/LuAudio/Audio/Processing/AudioEffectChain.h
+    include/LuAudio/Audio/Sinks/OggFileWriter.h
+    include/LuAudio/Audio/Sinks/WavFileWriter.h
+    include/LuAudio/Audio/Contracts/IAudioEffect.h
+    include/LuAudio/Audio/Contracts/Automation.h
+    include/LuAudio/Automation/AutomationTrack.h
+    include/LuAudio/Automation/AutomationSet.h
+    include/LuAudio/Audio/Sources/AudioFile.h
+    include/LuAudio/Audio/Sources/IByteStream.h
+    include/LuAudio/Audio/Codecs/Callbacks.h
+    include/LuAudio/Audio/Sources/Mp3FileReader.h
+    include/LuAudio/Audio/Sources/OggFileReader.h
+    include/LuAudio/Audio/Sources/StreamingAudioReader.h
+    include/LuAudio/Audio/Sources/WavFileReader.h
+    include/LuAudio/Audio/Sources/IAudioReader.h
+    include/LuAudio/Audio/Contracts/IAudioDecoder.h
+    include/LuAudio/Common.h
+    include/LuAudio/LuAudio.h
+    include/LuAudio/Utils/Diagnostics/Log.h
+)
+
+set(LUAUDIO_PLUGIN_HOST_SOURCES
+    src/Plugins/PluginEffectAdapter.cpp
+    src/Plugins/PluginHandle.cpp
+    src/Plugins/PluginManager.cpp
+    include/LuAudio/Plugins/PluginEffectAdapter.h
+    include/LuAudio/Plugins/PluginHandle.h
+    include/LuAudio/Plugins/PluginManager.h
+)
+
+set(LUAUDIO_WINDOWS_PROVIDER_SOURCES
+    src/Providers/Windows/WAudioDecoder.cpp
+    src/Providers/Windows/WMemoryStream.cpp
+    src/Providers/Windows/WPluginProvider.cpp
+    src/Providers/Windows/WAudioFactory.cpp
+    src/Providers/Windows/Wasapi/WasapiBackend.cpp
+    src/Providers/Windows/Wasapi/WasapiDevice.cpp
+    include/LuAudio/Providers/Windows/WAudioDecoder.h
+    include/LuAudio/Providers/Windows/WMemoryStream.h
+    include/LuAudio/Providers/Windows/WPluginProvider.h
+    include/LuAudio/Providers/Windows/Wasapi/WasapiBackend.h
+    include/LuAudio/Providers/Windows/Wasapi/WasapiDevice.h
+)
+
+set(LUAUDIO_LINUX_PROVIDER_SOURCES
+    src/Providers/Linux/LAudioDecoder.cpp
+    src/Providers/Linux/LMemoryStream.cpp
+    src/Providers/Linux/LPluginProvider.cpp
+    src/Providers/Linux/PipeWire/PipeWireBackend.cpp
+    src/Providers/Linux/LAudioFactory.cpp
+    include/LuAudio/Providers/Linux/LAudioDecoder.h
+    include/LuAudio/Providers/Linux/LMemoryStream.h
+    include/LuAudio/Providers/Linux/LPluginProvider.h
+    include/LuAudio/Providers/Linux/PipeWire/PipeWireBackend.h
+)
+
+set(LUAUDIO_ANDROID_PROVIDER_SOURCES
+    src/Providers/Android/AAudioDecoder.cpp
+    src/Providers/Android/AMemoryStream.cpp
+    src/Providers/Android/APluginProvider.cpp
+    src/Providers/Android/AAudioFactory.cpp
+    src/Providers/Android/Oboe/OboeBackend.cpp
+    include/LuAudio/Providers/Android/AAudioDecoder.h
+    include/LuAudio/Providers/Android/AMemoryStream.h
+    include/LuAudio/Providers/Android/APluginProvider.h
+    include/LuAudio/Providers/Android/Oboe/OboeBackend.h
+)

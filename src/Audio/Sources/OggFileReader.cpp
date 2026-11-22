@@ -1,4 +1,5 @@
 #include <LuAudio/Common.h>
+#include <LuAudio/Audio/Codecs/Callbacks.h>
 #include <LuAudio/Audio/Sources/OggFileReader.h>
 
 #include <vorbis/vorbisfile.h>
@@ -11,6 +12,45 @@ namespace {
 constexpr std::size_t kDecodeChunkFrames = 4096;
 constexpr std::size_t kBufferedChunks = 8;
 
+std::size_t VorbisReadCallback(void* destination, std::size_t size, std::size_t count,
+    void* dataSource)
+{
+    if (dataSource == nullptr || size == 0 ||
+        count > std::numeric_limits<std::size_t>::max() / size) {
+        return 0;
+    }
+    auto& stream = *static_cast<IByteStream*>(dataSource);
+    return Callbacks::Read(stream, destination, size * count) / size;
+}
+
+int VorbisSeekCallback(void* dataSource, ogg_int64_t offset, int origin)
+{
+    if (dataSource == nullptr || offset < std::numeric_limits<std::int64_t>::min() ||
+        offset > std::numeric_limits<std::int64_t>::max()) {
+        return -1;
+    }
+    return Callbacks::Seek(*static_cast<IByteStream*>(dataSource),
+        static_cast<std::int64_t>(offset), origin) ? 0 : -1;
+}
+
+int VorbisCloseCallback(void*)
+{
+    return 0;
+}
+
+long VorbisTellCallback(void* dataSource)
+{
+    if (dataSource == nullptr) {
+        return -1;
+    }
+    const std::uint64_t position = Callbacks::Tell(*static_cast<IByteStream*>(dataSource));
+    if (position >
+        static_cast<std::uint64_t>(std::numeric_limits<long>::max())) {
+        return -1;
+    }
+    return static_cast<long>(position);
+}
+
 class VorbisDecoder final : public IAudioDecoder {
 public:
     ~VorbisDecoder() override { Close(); }
@@ -21,9 +61,20 @@ public:
         if (!file.IsValid() || file.Type() != AudioFileType::Ogg) {
             return Result::Failure(ResultCode::InvalidArgument, "Audio file is not Ogg");
         }
-        if (ov_fopen(file.Path().c_str(), &stream_) != 0) {
+        byteStream_ = MakeByteStream(file);
+        if (byteStream_ == nullptr) {
             return Result::Failure(ResultCode::ProcessingFailed,
                 "Unable to open Ogg Vorbis file");
+        }
+        const ov_callbacks callbacks{
+            &VorbisReadCallback,
+            &VorbisSeekCallback,
+            &VorbisCloseCallback,
+            &VorbisTellCallback};
+        if (ov_open_callbacks(byteStream_.get(), &stream_, nullptr, 0, callbacks) != 0) {
+            byteStream_.reset();
+            return Result::Failure(ResultCode::ProcessingFailed,
+                "Unable to open Ogg Vorbis stream");
         }
         open_ = true;
         const vorbis_info* info = ov_info(&stream_, -1);
@@ -94,9 +145,11 @@ private:
             ov_clear(&stream_);
             open_ = false;
         }
+        byteStream_.reset();
     }
 
     OggVorbis_File stream_{};
+    std::unique_ptr<IByteStream> byteStream_;
     bool open_ = false;
 };
 
@@ -114,6 +167,11 @@ OggFileReader::~OggFileReader()
 Result OggFileReader::Open(const AudioFile& file)
 {
     return reader_.Open(file, AudioFileType::Ogg);
+}
+
+Result OggFileReader::Open(std::shared_ptr<const std::vector<std::byte>> buffer)
+{
+    return Open(AudioFile::FromMemory(std::move(buffer), AudioFileType::Ogg));
 }
 
 Result OggFileReader::Read(AudioBuffer& destination)
