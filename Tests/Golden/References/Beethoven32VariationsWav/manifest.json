@@ -1,0 +1,34 @@
+{
+  "duration_seconds": 728.3671201814059,
+  "format": {
+    "channel_layout": null,
+    "channels": 2,
+    "sample_rate": 44100,
+    "sample_type": "float32le-interleaved"
+  },
+  "frames": 32120990,
+  "oracle": {
+    "ffmpeg_version": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+    "ffprobe_version": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers",
+    "name": "FFmpeg"
+  },
+  "reference": {
+    "bytes": 256967920,
+    "file": null,
+    "sha256": "88bd24602b41d477841f965727d1b384dcff85bade30a56a493efa8308954536",
+    "storage": "regenerated"
+  },
+  "schema_version": 1,
+  "source": {
+    "name": "Beethoven32Variations.wav",
+    "sha256": "d1f49460ea0aa1ea6f007aa1126900c95e07ebd4c8304b618257295ad7e3fdee"
+  },
+  "stream": {
+    "audio_stream": 0,
+    "channel_layout": null,
+    "channels": 2,
+    "codec_name": "pcm_s16le",
+    "sample_rate": 44100,
+    "stream_index": 0
+  }
+}

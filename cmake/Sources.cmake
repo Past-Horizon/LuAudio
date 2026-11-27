@@ -97,3 +97,7 @@ set(LUAUDIO_ANDROID_PROVIDER_SOURCES
     include/LuAudio/Providers/Android/APluginProvider.h
     include/LuAudio/Providers/Android/Oboe/OboeBackend.h
 )
+
+set(LUAUDIO_GOLDEN_DECODER_SOURCES
+    tools/Testing/Native/GoldenDecoder.cpp
+)

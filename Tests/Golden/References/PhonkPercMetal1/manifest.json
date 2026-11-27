@@ -1,0 +1,33 @@
+{
+  "duration_seconds": 1.5675283446712018,
+  "format": {
+    "channel_layout": null,
+    "channels": 2,
+    "sample_rate": 44100,
+    "sample_type": "float32le-interleaved"
+  },
+  "frames": 69128,
+  "oracle": {
+    "ffmpeg_version": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+    "ffprobe_version": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers",
+    "name": "FFmpeg"
+  },
+  "reference": {
+    "bytes": 553024,
+    "file": "reference.f32le",
+    "sha256": "7cabbf8e67c19305faa00268ec61aae2885c5af18748bbfdefb5af91c5cab4b5"
+  },
+  "schema_version": 1,
+  "source": {
+    "name": "PhonkPercMetal1.wav",
+    "sha256": "61568d332b904ac5621c301b639737f0d652386e77db9df50d4e2d0dde9069f3"
+  },
+  "stream": {
+    "audio_stream": 0,
+    "channel_layout": null,
+    "channels": 2,
+    "codec_name": "pcm_f32le",
+    "sample_rate": 44100,
+    "stream_index": 0
+  }
+}

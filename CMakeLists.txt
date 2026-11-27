@@ -166,6 +166,12 @@ if (ANDROID)
     add_library(LuAudio::AndroidProvider ALIAS LuAudioAndroidProvider)
 endif()
 
+if (WIN32 OR ANDROID OR (UNIX AND NOT APPLE))
+    add_executable(LuAudioGoldenDecoder ${LUAUDIO_GOLDEN_DECODER_SOURCES})
+    target_link_libraries(LuAudioGoldenDecoder PRIVATE LuAudio)
+    target_compile_features(LuAudioGoldenDecoder PRIVATE cxx_std_20)
+endif()
+
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/sdk/include/"
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/Automation/"
