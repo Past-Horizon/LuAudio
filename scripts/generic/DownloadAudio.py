@@ -1,22 +1,35 @@
-import yt_dlp
+
 from pathlib import Path
+import yt_dlp
 
-output_dir = Path(r"C:\Users\Katsu\source\repos\LuAudio\tests\Audios")
-output_dir.mkdir(parents=True, exist_ok=True)
+OUTPUT = Path("/home/katsu/Projects/LuAudio/tests/Audio")
+OUTPUT.mkdir(parents=True, exist_ok=True)
 
-options = {
-    "format": "bestaudio/best",
-    "outtmpl": str(output_dir / "%(title)s.%(ext)s"),
-    "postprocessors": [
-        {
-            "key": "FFmpegExtractAudio",
-            "preferredcodec": "mp3",
-        }
-    ],
-    "js_runtimes": {
-        "deno": {}
-    },
-}
+TRACKS = [
+    ("79vpLDbYc5w", "mp3"),
+    ("mj9av_hGxPc", "vorbis"),
+    ("CTmKrwFu7wg", "wav"),
+]
 
-with yt_dlp.YoutubeDL(options) as ydl:
-    ydl.download(["https://www.youtube.com/watch?v=79vpLDbYc5w"])
+for video_id, audio_format in TRACKS:
+    print(f"\nDownloading {video_id} -> {audio_format}")
+
+    options = {
+        "format": "bestaudio/best",
+        "outtmpl": str(OUTPUT / f"{video_id}.%(ext)s"),
+        "noplaylist": True,
+        "postprocessors": [
+            {
+                "key": "FFmpegExtractAudio",
+                "preferredcodec": audio_format,
+                "preferredquality": "0",
+            }
+        ],
+    }
+
+    with yt_dlp.YoutubeDL(options) as downloader:
+        downloader.download([
+            f"https://www.youtube.com/watch?v={video_id}"
+        ])
+
+print("\nAll downloads completed.")

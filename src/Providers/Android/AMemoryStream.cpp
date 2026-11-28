@@ -4,7 +4,8 @@
 
 #if __ANDROID_API__ >= 26
 #include <android/sharedmem.h>
-#else
+#endif
+#if __ANDROID_API__ < 28
 #include <sys/syscall.h>
 #endif
 #if __ANDROID_API__ >= 28
@@ -18,6 +19,32 @@
 #include <LuAudio/Providers/Android/AMemoryStream.h>
 
 namespace LuAudio::Providers::Android {
+
+#if __ANDROID_API__ < 28
+namespace {
+
+int CreateBackingFile(std::size_t size, bool& sharedMemory)
+{
+    sharedMemory = false;
+    int fileDescriptor = static_cast<int>(syscall(SYS_memfd_create, "LuAudio", 0));
+    if (fileDescriptor >= 0) {
+        if (ftruncate(fileDescriptor, static_cast<off_t>(size)) == 0) {
+            return fileDescriptor;
+        }
+        close(fileDescriptor);
+    }
+
+#if __ANDROID_API__ >= 26
+    fileDescriptor = ASharedMemory_create("LuAudio", size);
+    sharedMemory = fileDescriptor >= 0;
+    return fileDescriptor;
+#else
+    return -1;
+#endif
+}
+
+}
+#endif
 
 class AMemoryStream::Implementation final {
 public:
@@ -58,16 +85,8 @@ public:
         if (data_->size() > static_cast<std::size_t>(std::numeric_limits<off_t>::max())) {
             return AMEDIA_ERROR_INVALID_PARAMETER;
         }
-    #if __ANDROID_API__ >= 26
-        fileDescriptor_ = ASharedMemory_create("LuAudio MP3", data_->size());
-    #else
-        fileDescriptor_ = static_cast<int>(syscall(SYS_memfd_create, "LuAudio MP3", 0));
-        if (fileDescriptor_ >= 0 && ftruncate(fileDescriptor_,
-            static_cast<off_t>(data_->size())) != 0) {
-            close(fileDescriptor_);
-            fileDescriptor_ = -1;
-        }
-    #endif
+        bool sharedMemory = false;
+        fileDescriptor_ = CreateBackingFile(data_->size(), sharedMemory);
         if (fileDescriptor_ < 0) {
             return AMEDIA_ERROR_UNKNOWN;
         }
@@ -80,13 +99,13 @@ public:
         }
         std::memcpy(mapping, data_->data(), data_->size());
         munmap(mapping, data_->size());
-    #if __ANDROID_API__ >= 26
-        if (ASharedMemory_setProt(fileDescriptor_, PROT_READ) != 0) {
+#if __ANDROID_API__ >= 26
+        if (sharedMemory && ASharedMemory_setProt(fileDescriptor_, PROT_READ) != 0) {
             close(fileDescriptor_);
             fileDescriptor_ = -1;
             return AMEDIA_ERROR_UNKNOWN;
         }
-    #endif
+#endif
         return AMediaExtractor_setDataSourceFd(extractor, fileDescriptor_, 0,
             static_cast<off64_t>(data_->size()));
 #endif

@@ -5,15 +5,13 @@ out/
 .vs/
 .vscode/
 
-# Private/local files
+# # Don't commit my private things
 private
 .venv
 reports
 out.txt
 output.txt
-
-# Android build output
 tests/Android/
 
 # Test audio files
-tests/Audios/*
+tests/Audio/**

@@ -11,13 +11,7 @@
     LuAudio
     Cross-platform audio engine
 
-    Extensively tested across Windows and Android, including heavy stress
-    testing and repeated playback, seeking, and multi-source operations.
-    The engine remained stable throughout testing.
-
-    -----------------------------------------------------------------------
-
-    Copyright (c) 2026 LuAudio contributors
+    Copyright (c) 2026 Past Horizon
 
     Licensed under the Apache License, Version 2.0 (the "License");
     you may not use this file except in compliance with the License.
@@ -75,7 +69,7 @@
 #include <LuAudio/Providers/Android/Oboe/OboeBackend.h>
 #endif
 
-#if defined(__linux__) || defined(__unix__)
+#if defined __linux__
 #include <LuAudio/Providers/Linux/LAudioDecoder.h>
 #include <LuAudio/Providers/Linux/LPluginProvider.h>
 #include <LuAudio/Providers/Linux/PipeWire/PipeWireBackend.h>
