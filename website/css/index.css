@@ -44,12 +44,20 @@ main
 
 .site-name,
 .site-nav a,
-.intro-links a
+.intro-links a,
+.docs-button
 {
     border-radius: var(--corner);
     color: var(--text);
     text-decoration: none;
     background-color: var(--surface-alt);
+}
+
+.site-name,
+.site-nav a,
+.intro-links a,
+.doc-actions .docs-button
+{
     transition: color 0.2s ease, scale 0.2s ease;
 }
 
@@ -77,14 +85,16 @@ main
 }
 
 .site-nav a:hover,
-.intro-links a:hover
+.intro-links a:hover,
+.doc-actions .docs-button:hover
 {
     color: var(--text-alt);
     scale: 1.05;
 }
 
 .site-nav a:active,
-.intro-links a:active
+.intro-links a:active,
+.doc-actions .docs-button:active
 {
     color: var(--text-alt);
     transition-duration: 0.1s;

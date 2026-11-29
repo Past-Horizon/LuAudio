@@ -19,7 +19,6 @@
 {
     display: flex;
     flex: 1;
-    justify-content: flex-start;
     max-width: none;
     margin-inline: 0;
     padding-inline: 0;
@@ -28,29 +27,29 @@
 .sidebar
 {
     flex: 0 0 300px;
-    max-width: 300px;
     border-radius: var(--corner);
     background-color: var(--surface);
     border-right: 2px solid var(--surface-alt);
     border-top: 2px solid var(--surface-alt);
 }
 
-.sidebar button
+.docs-button
 {
-    display: block;
-    width: 90%;
-    max-width: 90%;
-    margin-block: 10px;
-    margin-inline: auto;
     padding: 0.5rem 1rem;
     border: 2px solid transparent;
-    border-radius: var(--corner);
-    background-color: var(--surface-alt);
     color: var(--text-alt);
     font: inherit;
     font-size: calc(1em + 2px);
     text-align: center;
     cursor: pointer;
+}
+
+.sidebar button
+{
+    display: block;
+    width: 90%;
+    margin-block: 10px;
+    margin-inline: auto;
 }
 
 .sidebar button .difficulty-marker
@@ -70,17 +69,70 @@
     margin-top: 1rem;
 }
 
+.sidebar-swipe-hint
+{
+    display: none;
+}
+
 .markdown-content
 {
     flex: 1;
     min-width: 0;
-    margin: 1rem;
-    margin-block: 0;
-    align-self: stretch;
+    margin: 0 1rem;
     padding: clamp(1rem, 3vw, 2rem);
     border: 2px solid var(--surface-alt);
     border-radius: var(--corner);
     background-color: var(--surface);
+}
+
+.doc-actions
+{
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.5rem;
+}
+
+.doc-actions-trigger
+{
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.doc-actions-panel
+{
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    right: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 12rem;
+    padding: 0.5rem;
+    border: 2px solid var(--border);
+    border-radius: var(--corner);
+    background-color: var(--surface-alt);
+}
+
+.doc-actions-panel[hidden]
+{
+    display: none;
+}
+
+.doc-actions-panel .docs-button
+{
+    width: 95%;
+    height: 2.5rem;
+    padding: 0.25rem 0.75rem;
+    border: 0;
+    background-color: var(--surface-alt);
+    color: var(--text);
+    box-shadow: 0 2px 4px rgb(0 0 0 / 30%);
 }
 
 .markdown-content h1,
@@ -111,4 +163,45 @@
     padding: 0.4rem 0.75rem;
     border: 1px solid var(--surface-alt);
     text-align: left;
+}
+
+@media (max-width: 900px) and (hover: none) and (pointer: coarse)
+{
+    .sidebar
+    {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: none;
+        height: 100vh;
+        height: 100dvh;
+        overflow-y: auto;
+        transform: translateX(0);
+        transition: transform 0.25s ease, visibility 0s;
+    }
+
+    .sidebar nav
+    {
+        flex: 1;
+    }
+
+    .sidebar-swipe-hint
+    {
+        display: block;
+        width: min(90%, 28rem);
+        margin: 1rem auto;
+        color: var(--text-alt);
+        text-align: center;
+    }
+
+    .docs-page.sidebar-closed .sidebar
+    {
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateX(-100%);
+        transition: transform 0.25s ease, visibility 0s linear 0.25s;
+    }
 }

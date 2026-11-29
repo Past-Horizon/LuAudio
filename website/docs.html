@@ -21,8 +21,18 @@
     <main>
         <aside class="sidebar">
             <nav id="sidebar-content" aria-label="Markdown documentation"></nav>
+            <p class="sidebar-swipe-hint">Swipe to the left to close, and to the right to open.</p>
         </aside>
-        <article class="markdown-content" id="markdown-content" aria-live="polite"></article>
+        <article class="markdown-content" id="markdown-content" aria-live="polite">
+            <div class="doc-actions">
+                <button class="docs-button doc-actions-trigger" id="doc-actions-trigger" type="button" aria-label="Page actions" aria-expanded="false" aria-controls="doc-actions-panel">⋮</button>
+                <div class="doc-actions-panel" id="doc-actions-panel" hidden>
+                    <button class="docs-button" id="copy-markdown" type="button">Copy</button>
+                    <button class="docs-button" id="download-markdown" type="button" disabled>Download</button>
+                </div>
+            </div>
+            <div class="markdown-body" id="markdown-body"></div>
+        </article>
     </main>
     <script type="module" src="./scripts/docs.js"></script>
 </body>
