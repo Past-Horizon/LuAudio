@@ -40,8 +40,10 @@
     display: block;
     width: 90%;
     max-width: 90%;
+    margin-block: 10px;
+    margin-inline: auto;
     padding: 0.5rem 1rem;
-    border: 0;
+    border: 2px solid transparent;
     border-radius: var(--corner);
     background-color: var(--surface-alt);
     color: var(--text-alt);
@@ -49,7 +51,11 @@
     font-size: calc(1em + 2px);
     text-align: center;
     cursor: pointer;
-    margin-inline: auto;
+}
+
+.sidebar button.active
+{
+    border: 2px solid var(--border);
 }
 
 .sidebar button:first-child

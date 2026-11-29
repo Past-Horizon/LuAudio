@@ -10,20 +10,38 @@ const markdownSources = import.meta.glob("../../docs/**/*.md", {
     query: "?raw",
 });
 
-for (const [fileName, sourcePath] of Object.entries(documentMap)) {
+const renderDocument = async (fileName, sourcePath) => {
+    const markdown = markdownSources[sourcePath];
+
+    if (typeof markdown !== "string") {
+        content.textContent = `${fileName} is listed, but its Markdown file is not available.`;
+        return;
+    }
+
+    content.innerHTML = DOMPurify.sanitize(await marked.parse(markdown));
+};
+
+const entries = Object.entries(documentMap);
+
+entries.forEach(([fileName, sourcePath], index) => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = fileName.replace(/\.md$/i, "");
     button.addEventListener("click", async () => {
-        const markdown = markdownSources[sourcePath];
-
-        if (typeof markdown !== "string") {
-            content.textContent = `${fileName} is listed, but its Markdown file is not available.`;
-            return;
-        }
-
-        content.innerHTML = DOMPurify.sanitize(await marked.parse(markdown));
+        sidebar.querySelectorAll("button").forEach((item) => {
+            item.classList.remove("active");
+            item.removeAttribute("aria-current");
+        });
+        button.classList.add("active");
+        button.setAttribute("aria-current", "page");
+        await renderDocument(fileName, sourcePath);
     });
 
     sidebar.append(button);
-}
+
+    if (index === 0) {
+        button.classList.add("active");
+        button.setAttribute("aria-current", "page");
+        renderDocument(fileName, sourcePath);
+    }
+});
