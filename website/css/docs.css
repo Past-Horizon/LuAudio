@@ -1,0 +1,90 @@
+.docs-page
+{
+    display: flex;
+    min-height: 100vh;
+    flex-direction: column;
+}
+
+.docs-page .site-header
+{
+    border-bottom: 2px solid var(--surface-alt);
+}
+
+.site-header
+{
+    margin-bottom: 2rem;
+}
+
+.docs-page main
+{
+    display: flex;
+    flex: 1;
+    justify-content: flex-start;
+    max-width: none;
+    margin-inline: 0;
+    padding-inline: 0;
+}
+
+.sidebar
+{
+    flex: 0 0 300px;
+    max-width: 300px;
+    background-color: var(--surface);
+    border-right: 2px solid var(--surface-alt);
+    border-top: 2px solid var(--surface-alt);
+}
+
+.sidebar button
+{
+    display: block;
+    width: 90%;
+    max-width: 90%;
+    padding: 0.5rem 1rem;
+    border: 0;
+    border-radius: var(--corner);
+    background-color: var(--surface-alt);
+    color: var(--text-alt);
+    font: inherit;
+    font-size: calc(1em + 2px);
+    text-align: center;
+    cursor: pointer;
+    margin-inline: auto;
+}
+
+.sidebar button:first-child
+{
+    margin-top: 1rem;
+}
+
+.markdown-content
+{
+    flex: 1;
+    min-width: 0;
+    padding: clamp(1rem, 3vw, 2rem);
+}
+
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3,
+.markdown-content h4
+{
+    color: var(--text);
+}
+
+.markdown-content pre
+{
+    overflow-x: auto;
+}
+
+.markdown-content table
+{
+    border-collapse: collapse;
+}
+
+.markdown-content th,
+.markdown-content td
+{
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--surface-alt);
+    text-align: left;
+}

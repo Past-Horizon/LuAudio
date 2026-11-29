@@ -1,6 +1,7 @@
 # Build output
 out/
 node_modules/
+website/dist/
 
 # Visual Studio
 .vs/
