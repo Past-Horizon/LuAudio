@@ -1,4 +1,10 @@
 {
-    "Introduction.md": "../../docs/Introduction.md",
-    "Playback.md": "../../docs/Playback.md"
+    "Introduction.md": {
+        "path": "../../docs/Introduction.md",
+        "difficulty": 1
+    },
+    "Playback.md": {
+        "path": "../../docs/Playback.md",
+        "difficulty": 2
+    }
 }

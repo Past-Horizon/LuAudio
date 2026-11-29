@@ -23,10 +23,18 @@ const renderDocument = async (fileName, sourcePath) => {
 
 const entries = Object.entries(documentMap);
 
-entries.forEach(([fileName, sourcePath], index) => {
+entries.forEach(([fileName, documentInfo], index) => {
+    const sourcePath = documentInfo.path;
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = fileName.replace(/\.md$/i, "");
+    button.append(document.createTextNode(fileName.replace(/\.md$/i, "")));
+
+    // difficulty marker signals how hard it is to learn said documentation (1 is easy and 5 is hard)
+    const marker = document.createElement("span");
+    marker.className = "difficulty-marker";
+    marker.textContent = `${documentInfo.difficulty}/5`;
+    marker.setAttribute("aria-label", `Difficulty ${documentInfo.difficulty} out of 5`);
+    button.append(marker);
     button.addEventListener("click", async () => {
         sidebar.querySelectorAll("button").forEach((item) => {
             item.classList.remove("active");
