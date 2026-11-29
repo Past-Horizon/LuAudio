@@ -1,5 +1,6 @@
 # Build output
 out/
+node_modules/
 
 # Visual Studio
 .vs/
