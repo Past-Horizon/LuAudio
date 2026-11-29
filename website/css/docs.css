@@ -29,6 +29,7 @@
 {
     flex: 0 0 300px;
     max-width: 300px;
+    border-radius: var(--corner);
     background-color: var(--surface);
     border-right: 2px solid var(--surface-alt);
     border-top: 2px solid var(--surface-alt);
@@ -60,7 +61,13 @@
 {
     flex: 1;
     min-width: 0;
+    margin: 1rem;
+    margin-block: 0;
+    align-self: stretch;
     padding: clamp(1rem, 3vw, 2rem);
+    border: 2px solid var(--surface-alt);
+    border-radius: var(--corner);
+    background-color: var(--surface);
 }
 
 .markdown-content h1,
@@ -73,6 +80,10 @@
 
 .markdown-content pre
 {
+    padding: 1rem;
+    border-radius: var(--corner);
+    background-color: var(--bg-alt);
+    color: var(--text);
     overflow-x: auto;
 }
 

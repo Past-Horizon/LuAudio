@@ -13,7 +13,7 @@ const markdownSources = import.meta.glob("../../docs/**/*.md", {
 for (const [fileName, sourcePath] of Object.entries(documentMap)) {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = fileName;
+    button.textContent = fileName.replace(/\.md$/i, "");
     button.addEventListener("click", async () => {
         const markdown = markdownSources[sourcePath];
 
