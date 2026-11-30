@@ -2,12 +2,13 @@
 out/
 node_modules/
 website/dist/
+__pycache__
 
 # Visual Studio
 .vs/
 .vscode/
 
-# # Don't commit my private things
+# Don't commit my private things
 private
 .venv
 reports

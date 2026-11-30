@@ -21,7 +21,10 @@ FIELD_RE = re.compile(
     r"(?:^|\n)\s*(?:const\s+)?[\w:<>,*&\s]+\s+([A-Za-z_]\w*)\s*(?:=[^;]+)?;"
 )
 PARAM_RE = re.compile(r"@param\s+(\w+)\s+(.+)")
-TAG_RE = re.compile(r"@(summary|details|example|internal)\s*(.*)")
+TAG_RE = re.compile(
+    r"@(summary|details|returns|note|example|related|todo|internal)\s*(.*)"
+)
+LIST_TAGS = {"related": "related"}
 
 
 def clean_comment(comment: str) -> list[str]:
@@ -37,8 +40,10 @@ def parse_comment(comment: str) -> dict:
     result = {
         "summary": "",
         "details": "",
+        "returns": "",
         "example": "",
         "params": {},
+        "related": [],
     }
     is_internal = False
     current_tag = None
@@ -50,8 +55,12 @@ def parse_comment(comment: str) -> dict:
             current_tag = tag
             if tag == "internal":
                 is_internal = True
-            elif tag in {"summary", "details", "example"}:
+            elif tag in {"summary", "details", "returns", "example"}:
                 result[tag] = value.strip()
+            elif tag in LIST_TAGS:
+                result[LIST_TAGS[tag]].append(value.strip())
+            else:
+                current_tag = None
             continue
 
         param_match = PARAM_RE.match(line)
@@ -61,8 +70,10 @@ def parse_comment(comment: str) -> dict:
             current_tag = None
             continue
 
-        if current_tag in {"summary", "details", "example"}:
+        if current_tag in {"summary", "details", "returns", "example"}:
             result[current_tag] = f"{result[current_tag]} {line}".strip()
+        elif current_tag in LIST_TAGS:
+            result[LIST_TAGS[current_tag]][-1] += f" {line}"
 
     result["isInternal"] = is_internal
     return result
@@ -88,8 +99,10 @@ def make_entry(kind: str, name: str, comment: dict, source: str) -> dict:
         "source": source,
         "summary": comment["summary"],
         "details": comment["details"],
+        "returns": comment["returns"],
         "example": comment["example"],
         "params": params,
+        "related": comment["related"],
         "isInternal": bool(comment.get("isInternal")),
     }
 
@@ -105,7 +118,7 @@ def parse_header(path: Path) -> list[dict]:
         if name in {"namespace", "LuAudio"}:
             continue
 
-        comment = {}
+        comment = parse_comment("")
         for candidate in reversed(comments):
             if candidate.end() <= match.start():
                 comment = parse_comment(candidate.group(1))
@@ -117,7 +130,7 @@ def parse_header(path: Path) -> list[dict]:
         name = match.group(1)
         if name in {"if", "for", "while", "switch"}:
             continue
-        comment = {}
+        comment = parse_comment("")
         for candidate in reversed(comments):
             if candidate.end() <= match.start():
                 comment = parse_comment(candidate.group(1))

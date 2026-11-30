@@ -6,5 +6,9 @@
     "Playback.md": {
         "path": "../../docs/Playback.md",
         "difficulty": 2
+    },
+    "OfflineRendering.md": {
+        "path": "../../docs/OfflineRendering.md",
+        "difficulty": 3
     }
 }
