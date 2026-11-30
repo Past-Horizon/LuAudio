@@ -7,19 +7,27 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 HEADER_ROOT = PROJECT_ROOT / "include" / "LuAudio"
-OUTPUT_PATH = PROJECT_ROOT / "private" / "out" / "DocIndex.json"
+OUTPUT_PATH = PROJECT_ROOT / "private" / "out" / "DocIndex.json" # alt path for myself
+WEBSITE_OUTPUT_PATH = PROJECT_ROOT / "website" / "data" / "DocIndex.json"
 
 COMMENT_RE = re.compile(r"/\*\*(.*?)\*/", re.DOTALL)
-DECLARATION_RE = re.compile(
-    r"\b(enum\s+class|enum|struct|class|using)\s+([A-Za-z_]\w*)"
+TYPE_DECLARATION_RE = re.compile(
+    r"(enum\s+(?:class|struct)\b|enum\b|struct\b|class\b|using\b)\s+([A-Za-z_]\w*)"
 )
-METHOD_RE = re.compile(
-    r"(?:^|\n)\s*(?:virtual\s+|static\s+)?(?:const\s+)?[\w:<>,*&\s]+\s+"
-    r"([A-Za-z_]\w*)\s*\(([^;{}]*)\)\s*(?:const\s*)?(?:noexcept\s*)?;"
+METHOD_HEAD_RE = re.compile(
+    r"(?P<prefix>.*?)\b(?P<name>~?[A-Za-z_]\w*)\s*\("
 )
-FIELD_RE = re.compile(
-    r"(?:^|\n)\s*(?:const\s+)?[\w:<>,*&\s]+\s+([A-Za-z_]\w*)\s*(?:=[^;]+)?;"
-)
+METHOD_MODIFIERS = {
+    "constexpr",
+    "consteval",
+    "constinit",
+    "explicit",
+    "extern",
+    "friend",
+    "inline",
+    "static",
+    "virtual",
+}
 PARAM_RE = re.compile(r"@param\s+(\w+)\s+(.+)")
 TAG_RE = re.compile(
     r"@(summary|details|returns|note|example|related|todo|internal)\s*(.*)"
@@ -79,16 +87,7 @@ def parse_comment(comment: str) -> dict:
     return result
 
 
-def declaration_kind(match: re.Match[str]) -> str:
-    token = match.group(1)
-    if token.startswith("enum"):
-        return "enum"
-    if token == "using":
-        return "alias"
-    return token
-
-
-def make_entry(kind: str, name: str, comment: dict, source: str) -> dict:
+def make_entry(kind: str, name: str, code: str, comment: dict, source: str) -> dict:
     params = [
         {"name": parameter, "text": text}
         for parameter, text in comment["params"].items()
@@ -97,6 +96,7 @@ def make_entry(kind: str, name: str, comment: dict, source: str) -> dict:
         "kind": kind,
         "name": name,
         "source": source,
+        "code": code,
         "summary": comment["summary"],
         "details": comment["details"],
         "returns": comment["returns"],
@@ -107,35 +107,135 @@ def make_entry(kind: str, name: str, comment: dict, source: str) -> dict:
     }
 
 
+def is_documented(comment: dict) -> bool:
+    return any((
+        comment["summary"],
+        comment["details"],
+        comment["returns"],
+        comment["example"],
+        comment["params"],
+        comment["related"],
+    ))
+
+
+def extract_braced_code(text: str, start: int) -> str:
+    opening_brace = text.find("{", start)
+    if opening_brace < 0:
+        return ""
+
+    depth = 0
+    for index in range(opening_brace, len(text)):
+        if text[index] == "{":
+            depth += 1
+        elif text[index] == "}":
+            depth -= 1
+            if depth == 0:
+                end = index + 1
+                while end < len(text) and text[end].isspace():
+                    end += 1
+                if end < len(text) and text[end] == ";":
+                    end += 1
+                return text[start:end].strip()
+
+    return ""
+
+
+def extract_method_code(text: str, start: int, opening_paren: int) -> str:
+    depth = 0
+    quote = ""
+    escaped = False
+
+    for index in range(opening_paren, len(text)):
+        character = text[index]
+        if quote:
+            if escaped:
+                escaped = False
+            elif character == "\\":
+                escaped = True
+            elif character == quote:
+                quote = ""
+            continue
+
+        if character in {"'", '"'}:
+            quote = character
+        elif character == "(":
+            depth += 1
+        elif character == ")":
+            depth -= 1
+        elif depth == 0 and character == ";":
+            return text[start:index + 1].strip()
+        elif depth == 0 and character == "{":
+            return f"{text[start:index].strip()};"
+
+    return ""
+
+
+def extract_declaration(text: str, comment_end: int) -> tuple[str, str, str] | None:
+    start = comment_end
+    while start < len(text) and text[start].isspace():
+        start += 1
+
+    type_match = TYPE_DECLARATION_RE.match(text, start)
+    if type_match:
+        keyword, name = type_match.groups()
+        if keyword.startswith("enum"):
+            code = extract_braced_code(text, start)
+            kind = "enum"
+        elif keyword == "using":
+            terminator = text.find(";", type_match.end())
+            code = text[start:terminator + 1].strip() if terminator >= 0 else ""
+            kind = "alias"
+        elif keyword == "struct":
+            code = extract_braced_code(text, start)
+            if not code:
+                semicolon = text.find(";", type_match.end())
+                code = text[start:semicolon + 1].strip() if semicolon >= 0 else ""
+            kind = keyword
+        else:
+            brace = text.find("{", type_match.end())
+            semicolon = text.find(";", type_match.end())
+            if brace >= 0 and (semicolon < 0 or brace < semicolon):
+                code = text[start:brace].strip()
+            elif semicolon >= 0:
+                code = text[start:semicolon + 1].strip()
+            else:
+                code = ""
+            kind = keyword
+
+        return (kind, name, code) if code else None
+
+    method_match = METHOD_HEAD_RE.match(text, start)
+    if not method_match:
+        return None
+
+    name = method_match.group("name")
+    prefix = method_match.group("prefix")
+    return_type = re.sub(r"\[\[.*?\]\]", "", prefix, flags=re.DOTALL)
+    return_type = re.sub(
+        r"\b(?:" + "|".join(METHOD_MODIFIERS) + r")\b",
+        "",
+        return_type,
+    ).strip()
+    if name.startswith("~") or not return_type:
+        return None
+
+    code = extract_method_code(text, start, method_match.end() - 1)
+    return ("method", name, code) if code else None
+
+
 def parse_header(path: Path) -> list[dict]:
     text = path.read_text(encoding="utf-8")
     source = path.relative_to(HEADER_ROOT).as_posix()
     entries = []
-    comments = list(COMMENT_RE.finditer(text))
-
-    for match in DECLARATION_RE.finditer(text):
-        name = match.group(2)
-        if name in {"namespace", "LuAudio"}:
+    for comment_match in COMMENT_RE.finditer(text):
+        comment = parse_comment(comment_match.group(1))
+        if not is_documented(comment):
             continue
 
-        comment = parse_comment("")
-        for candidate in reversed(comments):
-            if candidate.end() <= match.start():
-                comment = parse_comment(candidate.group(1))
-                break
-
-        entries.append(make_entry(declaration_kind(match), name, comment, source))
-
-    for match in METHOD_RE.finditer(text):
-        name = match.group(1)
-        if name in {"if", "for", "while", "switch"}:
-            continue
-        comment = parse_comment("")
-        for candidate in reversed(comments):
-            if candidate.end() <= match.start():
-                comment = parse_comment(candidate.group(1))
-                break
-        entries.append(make_entry("method", name, comment, source))
+        declaration = extract_declaration(text, comment_match.end())
+        if declaration:
+            kind, name, code = declaration
+            entries.append(make_entry(kind, name, code, comment, source))
 
     return entries
 
@@ -145,17 +245,16 @@ def main() -> None:
     for header in sorted(HEADER_ROOT.rglob("*.h")):
         entries.extend(parse_header(header))
 
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     document = {
         "format": 1,
         "project": "LuAudio",
         "sourceRoot": "include/LuAudio",
         "entries": entries,
     }
-    OUTPUT_PATH.write_text(
-        json.dumps(document, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
+    serialized_document = json.dumps(document, indent=2, ensure_ascii=False) + "\n"
+    for output_path in (OUTPUT_PATH, WEBSITE_OUTPUT_PATH):
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(serialized_document, encoding="utf-8")
 
 
 if __name__ == "__main__":

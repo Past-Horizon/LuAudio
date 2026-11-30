@@ -10,6 +10,7 @@ export default defineConfig({
             input: {
                 home: `${websiteDirectory}/index.html`,
                 docs: `${websiteDirectory}/docs.html`,
+                docIndex: `${websiteDirectory}/doc-index.html`,
             },
         },
     },

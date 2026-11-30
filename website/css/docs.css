@@ -92,26 +92,6 @@
     background-color: var(--surface);
 }
 
-.sidebar,
-.markdown-content
-{
-    scrollbar-color: var(--bg-alt) transparent;
-    scrollbar-width: auto;
-}
-
-.sidebar::-webkit-scrollbar,
-.markdown-content::-webkit-scrollbar
-{
-    width: 0.75rem;
-}
-
-.sidebar::-webkit-scrollbar-thumb,
-.markdown-content::-webkit-scrollbar-thumb
-{
-    border-radius: var(--corner);
-    background-color: var(--bg-alt);
-}
-
 .doc-actions
 {
     position: relative;

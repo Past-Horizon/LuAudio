@@ -1,0 +1,16 @@
+.docs-scrollable
+{
+    scrollbar-color: var(--bg-alt) transparent;
+    scrollbar-width: auto;
+}
+
+.docs-scrollable::-webkit-scrollbar
+{
+    width: 0.75rem;
+}
+
+.docs-scrollable::-webkit-scrollbar-thumb
+{
+    border-radius: var(--corner);
+    background-color: var(--bg-alt);
+}

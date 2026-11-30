@@ -1,0 +1,3544 @@
+{
+  "format": 1,
+  "project": "LuAudio",
+  "sourceRoot": "include/LuAudio",
+  "entries": [
+    {
+      "kind": "method",
+      "name": "Read",
+      "source": "Audio/Codecs/Callbacks.h",
+      "code": "std::size_t Read(IByteStream& stream, void* destination, std::size_t maxBytes) noexcept;",
+      "summary": "Reads a bounded number of bytes from a byte stream.",
+      "details": "",
+      "returns": "The number of bytes read. Zero indicates invalid input or EOF.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Seek",
+      "source": "Audio/Codecs/Callbacks.h",
+      "code": "bool Seek(IByteStream& stream, std::int64_t offset, int origin) noexcept;",
+      "summary": "Applies a signed seek relative to a standard stream origin.",
+      "details": "",
+      "returns": "True when the target position is valid and was applied.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Tell",
+      "source": "Audio/Codecs/Callbacks.h",
+      "code": "std::uint64_t Tell(const IByteStream& stream) noexcept;",
+      "summary": "Gets the current stream position.",
+      "details": "",
+      "returns": "The current byte position.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "CreateBackend",
+      "source": "Audio/Contracts/AudioBackendFactory.h",
+      "code": "std::unique_ptr<IAudioBackend> CreateBackend();",
+      "summary": "Creates the default audio backend for the current platform.",
+      "details": "",
+      "returns": "A closed backend ready to be opened.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "CreateDecoder",
+      "source": "Audio/Contracts/AudioBackendFactory.h",
+      "code": "std::unique_ptr<IAudioDecoder> CreateDecoder();",
+      "summary": "Creates the default audio decoder for the current platform.",
+      "details": "",
+      "returns": "A decoder ready to open an audio file.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "enum",
+      "name": "SampleType",
+      "source": "Audio/Contracts/AudioFormat.h",
+      "code": "enum class SampleType {\n    /** @summary 32-bit floating-point samples. */\n    Float32\n};",
+      "summary": "Describes the sample data type.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "enum",
+      "name": "ChannelLayout",
+      "source": "Audio/Contracts/AudioFormat.h",
+      "code": "enum class ChannelLayout {\n    /** @summary Channel samples are stored consecutively per frame. */\n    Interleaved\n};",
+      "summary": "Describes how channel samples are stored.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "struct",
+      "name": "AudioFormat",
+      "source": "Audio/Contracts/AudioFormat.h",
+      "code": "struct AudioFormat {\n    /** @summary Samples per second. */\n    std::uint32_t sampleRate = 48000;\n    /** @summary Number of channels. */\n    std::uint32_t channelCount = 2;\n    /** @summary Sample value type. */\n    SampleType sampleType = SampleType::Float32;\n    /** @summary Channel storage layout. */\n    ChannelLayout channelLayout = ChannelLayout::Interleaved;\n\n    /**\n     * @summary Checks whether the format has usable rate and channel values.\n     * @returns True when the format is valid.\n     */\n    bool IsValid() const noexcept;\n\n    /**\n     * @summary Checks whether this format can be mixed into an output format.\n     * @param output Destination mixer format.\n     * @returns True when the formats require no resampling or channel conversion\n     * other than mono expansion.\n     */\n    bool CanMixInto(const AudioFormat& output) const noexcept;\n};",
+      "summary": "Describes the format of audio samples.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "IsValid",
+      "source": "Audio/Contracts/AudioFormat.h",
+      "code": "bool IsValid() const noexcept;",
+      "summary": "Checks whether the format has usable rate and channel values.",
+      "details": "",
+      "returns": "True when the format is valid.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "CanMixInto",
+      "source": "Audio/Contracts/AudioFormat.h",
+      "code": "bool CanMixInto(const AudioFormat& output) const noexcept;",
+      "summary": "Checks whether this format can be mixed into an output format.",
+      "details": "",
+      "returns": "True when the formats require no resampling or channel conversion other than mono expansion.",
+      "example": "",
+      "params": [
+        {
+          "name": "output",
+          "text": "Destination mixer format."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "struct",
+      "name": "AudioStreamConfig",
+      "source": "Audio/Contracts/AudioStreamConfig.h",
+      "code": "struct AudioStreamConfig {\n    /** @summary Requested sample format. */\n    AudioFormat format;\n    /** @summary Preferred number of frames per device buffer. */\n    std::uint32_t framesPerBuffer = 512;\n    /** @summary Requests exclusive device access when supported. */\n    bool exclusiveMode = false;\n\n    /**\n     * @summary Checks whether the stream settings can be used.\n     * @returns True when the format and buffer size are valid.\n     */\n    bool IsValid() const noexcept;\n};",
+      "summary": "Holds the requested audio stream settings.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "IsValid",
+      "source": "Audio/Contracts/AudioStreamConfig.h",
+      "code": "bool IsValid() const noexcept;",
+      "summary": "Checks whether the stream settings can be used.",
+      "details": "",
+      "returns": "True when the format and buffer size are valid.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "alias",
+      "name": "AudioCallback",
+      "source": "Audio/Contracts/IAudioBackend.h",
+      "code": "using AudioCallback = std::function<void(AudioBuffer&)>;",
+      "summary": "Renders one audio buffer.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [
+        {
+          "name": "buffer",
+          "text": "Buffer to fill with audio samples."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "IAudioBackend",
+      "source": "Audio/Contracts/IAudioBackend.h",
+      "code": "class IAudioBackend",
+      "summary": "Provides device-independent stream control.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "IAudioBackend",
+      "source": "Audio/Contracts/IAudioBackend.h",
+      "code": "virtual ~IAudioBackend();",
+      "summary": "Releases the backend.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Audio/Contracts/IAudioBackend.h",
+      "code": "virtual Result Open(const AudioStreamConfig& requestedConfig) = 0;",
+      "summary": "Opens a stream using the requested settings.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "requestedConfig",
+          "text": "Requested stream settings."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Start",
+      "source": "Audio/Contracts/IAudioBackend.h",
+      "code": "virtual Result Start() = 0;",
+      "summary": "Starts audio rendering.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Recover",
+      "source": "Audio/Contracts/IAudioBackend.h",
+      "code": "virtual Result Recover();",
+      "summary": "Reopens a failed or invalidated stream using its last configuration.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Stop",
+      "source": "Audio/Contracts/IAudioBackend.h",
+      "code": "virtual Result Stop() = 0;",
+      "summary": "Stops audio rendering.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Close",
+      "source": "Audio/Contracts/IAudioBackend.h",
+      "code": "virtual void Close() noexcept = 0;",
+      "summary": "Closes the stream.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SetCallback",
+      "source": "Audio/Contracts/IAudioBackend.h",
+      "code": "virtual void SetCallback(AudioCallback callback) = 0;",
+      "summary": "Sets the callback used to fill output buffers.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [
+        {
+          "name": "callback",
+          "text": "Callback invoked for each render buffer."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "ActualConfig",
+      "source": "Audio/Contracts/IAudioBackend.h",
+      "code": "virtual const AudioStreamConfig& ActualConfig() const noexcept = 0;",
+      "summary": "Gets the format selected by the backend.",
+      "details": "",
+      "returns": "The active stream configuration.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "struct",
+      "name": "DecoderInfo",
+      "source": "Audio/Contracts/IAudioDecoder.h",
+      "code": "struct DecoderInfo {\n    AudioFormat format;\n    std::uint64_t frameCount = 0;\n};",
+      "summary": "Describes a decoder's opened stream.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "IAudioDecoder",
+      "source": "Audio/Contracts/IAudioDecoder.h",
+      "code": "class IAudioDecoder",
+      "summary": "Incrementally decodes an audio file into the core sample representation.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Audio/Contracts/IAudioDecoder.h",
+      "code": "virtual Result Open(const AudioFile& file, DecoderInfo& destination) = 0;",
+      "summary": "Opens a stream and reads its metadata without decoding the whole file.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "file",
+          "text": "File description to open."
+        },
+        {
+          "name": "destination",
+          "text": "Destination for stream metadata."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Read",
+      "source": "Audio/Contracts/IAudioDecoder.h",
+      "code": "virtual Result Read(std::vector<float>& destination, std::size_t maxFrames,\n        std::size_t& framesRead) = 0;",
+      "summary": "Decodes up to the requested number of frames.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "destination",
+          "text": "Destination for interleaved float32 samples."
+        },
+        {
+          "name": "maxFrames",
+          "text": "Maximum number of frames to decode."
+        },
+        {
+          "name": "framesRead",
+          "text": "Receives the number of decoded frames."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Seek",
+      "source": "Audio/Contracts/IAudioDecoder.h",
+      "code": "virtual Result Seek(std::uint64_t frame) = 0;",
+      "summary": "Seeks to an absolute decoded frame.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "frame",
+          "text": "Position of the next frame to decode."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "EndOfFile",
+      "source": "Audio/Contracts/IAudioDecoder.h",
+      "code": "virtual bool EndOfFile() const noexcept = 0;",
+      "summary": "Checks whether the decoder has reached the end of its stream.",
+      "details": "",
+      "returns": "True when no decoded frames remain.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "IAudioEffect",
+      "source": "Audio/Contracts/IAudioEffect.h",
+      "code": "class IAudioEffect",
+      "summary": "Processes one audio buffer in place.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "IAudioEffect",
+      "source": "Audio/Contracts/IAudioEffect.h",
+      "code": "virtual ~IAudioEffect() = default;",
+      "summary": "Releases the effect.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Process",
+      "source": "Audio/Contracts/IAudioEffect.h",
+      "code": "virtual bool Process(AudioBuffer& buffer) noexcept = 0;",
+      "summary": "Processes an audio buffer in place.",
+      "details": "",
+      "returns": "True when processing succeeds.",
+      "example": "",
+      "params": [
+        {
+          "name": "buffer",
+          "text": "Buffer to process."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Reset",
+      "source": "Audio/Contracts/IAudioEffect.h",
+      "code": "virtual void Reset() noexcept;",
+      "summary": "Resets effect state.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "IAudioSink",
+      "source": "Audio/Contracts/IAudioSink.h",
+      "code": "class IAudioSink",
+      "summary": "Receives sequential rendered audio blocks.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Audio/Contracts/IAudioSink.h",
+      "code": "virtual Result Open(const AudioFormat& format) = 0;",
+      "summary": "Opens the sink for a specific output format.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "format",
+          "text": "Output audio format."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Write",
+      "source": "Audio/Contracts/IAudioSink.h",
+      "code": "virtual Result Write(const AudioBuffer& buffer) = 0;",
+      "summary": "Writes one block of audio frames.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "buffer",
+          "text": "Audio block matching the opened format."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Finalize",
+      "source": "Audio/Contracts/IAudioSink.h",
+      "code": "virtual Result Finalize() = 0;",
+      "summary": "Finalizes the output and completes any container metadata.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Abort",
+      "source": "Audio/Contracts/IAudioSink.h",
+      "code": "virtual void Abort() noexcept = 0;",
+      "summary": "Aborts output and discards incomplete sink state.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Format",
+      "source": "Audio/Contracts/IAudioSink.h",
+      "code": "virtual const AudioFormat& Format() const noexcept = 0;",
+      "summary": "Gets the format used when the sink was opened.",
+      "details": "",
+      "returns": "The opened format.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "IsOpen",
+      "source": "Audio/Contracts/IAudioSink.h",
+      "code": "virtual bool IsOpen() const noexcept = 0;",
+      "summary": "Checks whether the sink is open for writing.",
+      "details": "",
+      "returns": "True when the sink is ready to receive blocks.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "enum",
+      "name": "ResultCode",
+      "source": "Audio/Contracts/Result.h",
+      "code": "enum class ResultCode {\n    Success,\n    InvalidArgument,\n    InvalidState,\n    BackendUnavailable,\n    ProcessingFailed\n};",
+      "summary": "Describes the result category returned by an operation.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "Result",
+      "source": "Audio/Contracts/Result.h",
+      "code": "class Result",
+      "summary": "Carries success or failure information.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Success",
+      "source": "Audio/Contracts/Result.h",
+      "code": "static Result Success();",
+      "summary": "Creates a successful result.",
+      "details": "",
+      "returns": "A successful result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Failure",
+      "source": "Audio/Contracts/Result.h",
+      "code": "static Result Failure(ResultCode code, std::string message);",
+      "summary": "Creates a failed result.",
+      "details": "",
+      "returns": "A failed result.",
+      "example": "",
+      "params": [
+        {
+          "name": "code",
+          "text": "Failure category."
+        },
+        {
+          "name": "message",
+          "text": "Short failure description."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Succeeded",
+      "source": "Audio/Contracts/Result.h",
+      "code": "bool Succeeded() const noexcept;",
+      "summary": "Checks whether the operation succeeded.",
+      "details": "",
+      "returns": "True for a successful result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Code",
+      "source": "Audio/Contracts/Result.h",
+      "code": "ResultCode Code() const noexcept;",
+      "summary": "Gets the result category.",
+      "details": "",
+      "returns": "The result code.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Message",
+      "source": "Audio/Contracts/Result.h",
+      "code": "const std::string& Message() const noexcept;",
+      "summary": "Gets the failure description.",
+      "details": "",
+      "returns": "The result message.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "AudioMixer",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "class AudioMixer final",
+      "summary": "Manages one backend stream and multiple audio sources.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "AudioMixer",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "~AudioMixer();",
+      "summary": "Stops playback and releases all mixer-owned sources.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "Result Open(const AudioStreamConfig& requestedConfig);",
+      "summary": "Opens the backend stream and establishes the master format.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "requestedConfig",
+          "text": "Requested backend configuration."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Start",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "Result Start();",
+      "summary": "Starts backend rendering.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Stop",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "Result Stop();",
+      "summary": "Stops backend rendering.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Close",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "void Close() noexcept;",
+      "summary": "Stops the backend and releases all sources.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "AddSource",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "Result AddSource(std::unique_ptr<IAudioReader> reader, SourceId& outId);",
+      "summary": "Adds an open reader after validating its format.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [
+        {
+          "name": "reader",
+          "text": "Reader owned by the mixer after success."
+        },
+        {
+          "name": "outId",
+          "text": "Receives the new source identifier."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "RemoveSource",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "Result RemoveSource(SourceId id);",
+      "summary": "Removes a source and destroys it on the control thread.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SeekSource",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "Result SeekSource(SourceId id, std::uint64_t frame);",
+      "summary": "Requests an absolute source-frame seek.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SeekSourceRelative",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "Result SeekSourceRelative(SourceId id, std::int64_t frameDelta);",
+      "summary": "Requests a relative source-frame seek.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SetSourceGain",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "Result SetSourceGain(SourceId id, float gain);",
+      "summary": "Changes a source gain for future processing.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "BindControl",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "Result BindControl(\n        Automation::TargetHandle target,\n        SourceId source,\n        std::shared_ptr<Automation::IControlTarget> controlTarget);",
+      "summary": "Binds an opaque control target to an engine-owned source control.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SubmitControls",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "Result SubmitControls(const Automation::ControlBlock& block);",
+      "summary": "Publishes control events for consumption by future render blocks. @remarks Control-thread only; calls from the active render callback are rejected.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SetSourcePaused",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "Result SetSourcePaused(SourceId id, bool paused);",
+      "summary": "Pauses or resumes a source for future processing.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "IsSourceFinished",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "bool IsSourceFinished(SourceId id) const;",
+      "summary": "Checks whether a source has reached EOF.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SourcePosition",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "std::uint64_t SourcePosition(SourceId id) const noexcept;",
+      "summary": "Gets the last applied source frame, including successful seeks while paused.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SetSourceEffects",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "Result SetSourceEffects(SourceId id, std::shared_ptr<const AudioEffectChain> chain);",
+      "summary": "Publishes an immutable effect-chain snapshot for a source.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SetMasterEffectChain",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "void SetMasterEffectChain(std::shared_ptr<const AudioEffectChain> chain) noexcept;",
+      "summary": "Publishes an immutable master-bus effect-chain snapshot.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "ActiveSourceCount",
+      "source": "Audio/Playback/AudioMixer.h",
+      "code": "std::size_t ActiveSourceCount() const noexcept;",
+      "summary": "Gets the number of currently registered sources.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "AudioPlayer",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "class AudioPlayer final",
+      "summary": "Connects one audio reader to one output backend. The player owns source position. Seek requests made while rendering are applied at the beginning of a later audio block.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "AudioPlayer",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "~AudioPlayer();",
+      "summary": "Stops playback and releases the source.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "Result Open(std::unique_ptr<IAudioReader> reader, const AudioStreamConfig& requestedConfig);",
+      "summary": "Opens an already-open reader for playback.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "reader",
+          "text": "Reader whose format must match the requested backend format."
+        },
+        {
+          "name": "requestedConfig",
+          "text": "Requested output configuration."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Start",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "Result Start();",
+      "summary": "Starts playback.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "RecoverBackend",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "Result RecoverBackend();",
+      "summary": "Reopens the backend while preserving the current source position.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Pause",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "Result Pause();",
+      "summary": "Pauses backend rendering without discarding source or effect state.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Resume",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "Result Resume();",
+      "summary": "Resumes backend rendering from the current source position.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Stop",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "Result Stop();",
+      "summary": "Stops playback without discarding the source position.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Close",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "void Close() noexcept;",
+      "summary": "Stops the backend and releases the reader.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Seek",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "Result Seek(std::uint64_t frame);",
+      "summary": "Requests an absolute source-frame seek.",
+      "details": "",
+      "returns": "Operation result for accepting the request.",
+      "example": "",
+      "params": [
+        {
+          "name": "frame",
+          "text": "Position of the next source frame to play."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Rewind",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "Result Rewind();",
+      "summary": "Requests a seek to the first source frame.",
+      "details": "",
+      "returns": "Operation result for accepting the request.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SetEffectChain",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "void SetEffectChain(AudioEffectChain* chain) noexcept;",
+      "summary": "Attaches a non-owning effect chain used during rendering.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [
+        {
+          "name": "chain",
+          "text": "Chain to process after source reads, or nullptr to disable effects."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Position",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "std::uint64_t Position() const noexcept;",
+      "summary": "Gets the last source position applied to rendering.",
+      "details": "",
+      "returns": "Applied source position in frames.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "RequestedPosition",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "std::uint64_t RequestedPosition() const noexcept;",
+      "summary": "Gets the most recently requested source position.",
+      "details": "",
+      "returns": "Requested source position in frames.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "FrameCount",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "std::uint64_t FrameCount() const noexcept;",
+      "summary": "Gets the total source frame count.",
+      "details": "",
+      "returns": "Total source frames.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Format",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "const AudioFormat& Format() const noexcept;",
+      "summary": "Gets the source audio format.",
+      "details": "",
+      "returns": "Source format, or a default format when closed.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "EndOfFile",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "bool EndOfFile() const noexcept;",
+      "summary": "Checks whether the source has reached EOF.",
+      "details": "",
+      "returns": "True when the last rendered source block reached EOF.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "IsOpen",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "bool IsOpen() const noexcept;",
+      "summary": "Checks whether a source is open for playback.",
+      "details": "",
+      "returns": "True when the player owns an open reader.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "IsPaused",
+      "source": "Audio/Playback/AudioPlayer.h",
+      "code": "bool IsPaused() const noexcept;",
+      "summary": "Checks whether playback is paused.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "AudioBuffer",
+      "source": "Audio/Processing/AudioBuffer.h",
+      "code": "class AudioBuffer",
+      "summary": "Stores interleaved float audio samples.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Format",
+      "source": "Audio/Processing/AudioBuffer.h",
+      "code": "const AudioFormat& Format() const noexcept;",
+      "summary": "Gets the buffer format.",
+      "details": "",
+      "returns": "The sample format.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "FrameCount",
+      "source": "Audio/Processing/AudioBuffer.h",
+      "code": "std::size_t FrameCount() const noexcept;",
+      "summary": "Gets the number of frames in the buffer.",
+      "details": "",
+      "returns": "Frame count.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Data",
+      "source": "Audio/Processing/AudioBuffer.h",
+      "code": "float* Data() noexcept;",
+      "summary": "Gets writable sample data.",
+      "details": "",
+      "returns": "Pointer to interleaved samples.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Data",
+      "source": "Audio/Processing/AudioBuffer.h",
+      "code": "const float* Data() const noexcept;",
+      "summary": "Gets read-only sample data.",
+      "details": "",
+      "returns": "Pointer to interleaved samples.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SampleCount",
+      "source": "Audio/Processing/AudioBuffer.h",
+      "code": "std::size_t SampleCount() const noexcept;",
+      "summary": "Gets the total sample count.",
+      "details": "",
+      "returns": "Number of float samples.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Resize",
+      "source": "Audio/Processing/AudioBuffer.h",
+      "code": "void Resize(std::size_t frameCount) noexcept;",
+      "summary": "Changes the logical frame count.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [
+        {
+          "name": "frameCount",
+          "text": "New frame count."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Clear",
+      "source": "Audio/Processing/AudioBuffer.h",
+      "code": "void Clear() noexcept;",
+      "summary": "Sets all samples to zero.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "AudioEffectChain",
+      "source": "Audio/Processing/AudioEffectChain.h",
+      "code": "class AudioEffectChain final",
+      "summary": "Processes active effects in deterministic insertion order.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Add",
+      "source": "Audio/Processing/AudioEffectChain.h",
+      "code": "EffectId Add(std::unique_ptr<IAudioEffect> effect);",
+      "summary": "Adds an effect to the end of the chain.",
+      "details": "",
+      "returns": "Stable effect identifier.",
+      "example": "",
+      "params": [
+        {
+          "name": "effect",
+          "text": "Effect owned by the chain."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Remove",
+      "source": "Audio/Processing/AudioEffectChain.h",
+      "code": "bool Remove(EffectId id) noexcept;",
+      "summary": "Removes an effect by identifier.",
+      "details": "",
+      "returns": "True when an effect was removed.",
+      "example": "",
+      "params": [
+        {
+          "name": "id",
+          "text": "Effect identifier."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SetActive",
+      "source": "Audio/Processing/AudioEffectChain.h",
+      "code": "bool SetActive(EffectId id, bool active) noexcept;",
+      "summary": "Enables or disables an effect.",
+      "details": "",
+      "returns": "True when the identifier exists.",
+      "example": "",
+      "params": [
+        {
+          "name": "id",
+          "text": "Effect identifier."
+        },
+        {
+          "name": "active",
+          "text": "Whether the effect participates in processing."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SetBypassed",
+      "source": "Audio/Processing/AudioEffectChain.h",
+      "code": "bool SetBypassed(EffectId id, bool bypassed) noexcept;",
+      "summary": "Enables or disables bypass for an effect.",
+      "details": "",
+      "returns": "True when the identifier exists.",
+      "example": "",
+      "params": [
+        {
+          "name": "id",
+          "text": "Effect identifier."
+        },
+        {
+          "name": "bypassed",
+          "text": "Whether processing is bypassed."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SetOrder",
+      "source": "Audio/Processing/AudioEffectChain.h",
+      "code": "bool SetOrder(std::vector<EffectId> orderedIds) noexcept;",
+      "summary": "Sets the processing order for the chain based on a sequence of effect IDs.",
+      "details": "",
+      "returns": "True when all effects are present exactly once in the supplied order.",
+      "example": "",
+      "params": [
+        {
+          "name": "orderedIds",
+          "text": "Sequence of effect identifiers in the desired processing order."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Process",
+      "source": "Audio/Processing/AudioEffectChain.h",
+      "code": "bool Process(AudioBuffer& buffer) const noexcept;",
+      "summary": "Processes the buffer through active, non-bypassed effects.",
+      "details": "",
+      "returns": "False when an effect fails; later effects are not called.",
+      "example": "",
+      "params": [
+        {
+          "name": "buffer",
+          "text": "Buffer to process in place."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Reset",
+      "source": "Audio/Processing/AudioEffectChain.h",
+      "code": "void Reset() noexcept;",
+      "summary": "Resets every effect in insertion order.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Size",
+      "source": "Audio/Processing/AudioEffectChain.h",
+      "code": "std::size_t Size() const noexcept;",
+      "summary": "Gets the number of effects currently in the chain.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "OfflineRenderer",
+      "source": "Audio/Rendering/OfflineRenderer.h",
+      "code": "class OfflineRenderer",
+      "summary": "Renders decoded audio into a sequential output sink.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Render",
+      "source": "Audio/Rendering/OfflineRenderer.h",
+      "code": "static Result Render(\n        IAudioReader& reader,\n        IAudioSink& sink,\n        AudioEffectChain* effects = nullptr,\n        std::size_t framesPerBlock = 4096);",
+      "summary": "Renders one reader from its current position through EOF.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "reader",
+          "text": "Decoded audio source."
+        },
+        {
+          "name": "sink",
+          "text": "Output sink."
+        },
+        {
+          "name": "effects",
+          "text": "Optional effect chain applied to each rendered block."
+        },
+        {
+          "name": "framesPerBlock",
+          "text": "Maximum frames processed per iteration."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "RenderSources",
+      "source": "Audio/Rendering/OfflineRenderer.h",
+      "code": "static Result RenderSources(\n        std::vector<Source> sources,\n        const AudioFormat& outputFormat,\n        IAudioSink& sink,\n        std::shared_ptr<const AudioEffectChain> masterEffects = nullptr,\n        std::size_t framesPerBlock = 4096);",
+      "summary": "Mixes multiple readers into a sequential output sink.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "sources",
+          "text": "Sources with optional per-source effects and gain."
+        },
+        {
+          "name": "outputFormat",
+          "text": "Format used for the mixed output."
+        },
+        {
+          "name": "sink",
+          "text": "Output sink."
+        },
+        {
+          "name": "masterEffects",
+          "text": "Optional effect chain applied after mixing."
+        },
+        {
+          "name": "framesPerBlock",
+          "text": "Maximum frames processed per iteration."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "OggFileWriter",
+      "source": "Audio/Sinks/OggFileWriter.h",
+      "code": "class OggFileWriter final : public IAudioSink",
+      "summary": "Streams interleaved Float32 audio into an Ogg Vorbis file.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "WavFileWriter",
+      "source": "Audio/Sinks/WavFileWriter.h",
+      "code": "class WavFileWriter final : public IAudioSink",
+      "summary": "Streams interleaved Float32 audio into a WAV file.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "enum",
+      "name": "AudioSourceKind",
+      "source": "Audio/Sources/AudioFile.h",
+      "code": "enum class AudioSourceKind {\n    File,\n    Memory\n};",
+      "summary": "Identifies where encoded audio bytes are stored.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "enum",
+      "name": "AudioFileType",
+      "source": "Audio/Sources/AudioFile.h",
+      "code": "enum class AudioFileType {\n    /** @summary RIFF/WAVE audio file. */\n    Wav,\n    /** @summary MPEG Layer III audio file. */\n    Mp3,\n    /** @summary Ogg container with a currently supported audio codec. */\n    Ogg\n};",
+      "summary": "Identifies a supported audio file format.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "AudioFile",
+      "source": "Audio/Sources/AudioFile.h",
+      "code": "class AudioFile",
+      "summary": "Describes an audio file supplied to a reader.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "FromMemory",
+      "source": "Audio/Sources/AudioFile.h",
+      "code": "static AudioFile FromMemory(std::shared_ptr<const std::vector<std::byte>> data,\n        AudioFileType type);",
+      "summary": "Creates a memory-backed audio description.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [
+        {
+          "name": "data",
+          "text": "Owned encoded audio bytes."
+        },
+        {
+          "name": "type",
+          "text": "File format."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Path",
+      "source": "Audio/Sources/AudioFile.h",
+      "code": "const std::string& Path() const noexcept;",
+      "summary": "Gets the file path.",
+      "details": "",
+      "returns": "The file path.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Data",
+      "source": "Audio/Sources/AudioFile.h",
+      "code": "std::shared_ptr<const std::vector<std::byte>> Data() const noexcept;",
+      "summary": "Gets the owned encoded bytes.",
+      "details": "",
+      "returns": "The memory buffer, or null for a file-backed description.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Kind",
+      "source": "Audio/Sources/AudioFile.h",
+      "code": "AudioSourceKind Kind() const noexcept;",
+      "summary": "Gets the source kind.",
+      "details": "",
+      "returns": "Whether the source is file-backed or memory-backed.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Type",
+      "source": "Audio/Sources/AudioFile.h",
+      "code": "AudioFileType Type() const noexcept;",
+      "summary": "Gets the file format.",
+      "details": "",
+      "returns": "The file type.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "IsValid",
+      "source": "Audio/Sources/AudioFile.h",
+      "code": "bool IsValid() const noexcept;",
+      "summary": "Checks whether a path was supplied.",
+      "details": "",
+      "returns": "True when the description can be opened.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "IAudioReader",
+      "source": "Audio/Sources/IAudioReader.h",
+      "code": "class IAudioReader",
+      "summary": "Reads decoded audio frames from a source. Position is the frame that the next successful read will return. Readers may reject seeking when their underlying format does not support it.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Read",
+      "source": "Audio/Sources/IAudioReader.h",
+      "code": "virtual Result Read(AudioBuffer& destination) = 0;",
+      "summary": "Reads frames into a matching destination buffer.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "destination",
+          "text": "Buffer to fill."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "ReadFully",
+      "source": "Audio/Sources/IAudioReader.h",
+      "code": "Result ReadFully(AudioBuffer& destination);",
+      "summary": "Reads a complete offline block, waiting through temporary underflow.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "destination",
+          "text": "Buffer to fill."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Seek",
+      "source": "Audio/Sources/IAudioReader.h",
+      "code": "virtual Result Seek(std::uint64_t frame) = 0;",
+      "summary": "Seeks to an absolute source frame.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "frame",
+          "text": "Position of the next frame to read."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Rewind",
+      "source": "Audio/Sources/IAudioReader.h",
+      "code": "virtual Result Rewind() = 0;",
+      "summary": "Moves the read position to the first frame.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Position",
+      "source": "Audio/Sources/IAudioReader.h",
+      "code": "virtual std::uint64_t Position() const noexcept = 0;",
+      "summary": "Gets the next frame that will be returned by Read.",
+      "details": "",
+      "returns": "Current source position in frames.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "EndOfFile",
+      "source": "Audio/Sources/IAudioReader.h",
+      "code": "virtual bool EndOfFile() const noexcept = 0;",
+      "summary": "Checks whether the source has no more frames to read.",
+      "details": "",
+      "returns": "True when the reader is open and positioned at or beyond EOF.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "IsOpen",
+      "source": "Audio/Sources/IAudioReader.h",
+      "code": "virtual bool IsOpen() const noexcept = 0;",
+      "summary": "Checks whether the source is open.",
+      "details": "",
+      "returns": "True when the reader can be read.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Format",
+      "source": "Audio/Sources/IAudioReader.h",
+      "code": "virtual const AudioFormat& Format() const noexcept = 0;",
+      "summary": "Gets the decoded audio format.",
+      "details": "",
+      "returns": "Source format.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "FrameCount",
+      "source": "Audio/Sources/IAudioReader.h",
+      "code": "virtual std::uint64_t FrameCount() const noexcept = 0;",
+      "summary": "Gets the total number of source frames.",
+      "details": "",
+      "returns": "Total frame count.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "FramesRemaining",
+      "source": "Audio/Sources/IAudioReader.h",
+      "code": "virtual std::uint64_t FramesRemaining() const noexcept = 0;",
+      "summary": "Gets the number of frames remaining from the current position.",
+      "details": "",
+      "returns": "Remaining frame count.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "CanSeek",
+      "source": "Audio/Sources/IAudioReader.h",
+      "code": "virtual bool CanSeek() const noexcept = 0;",
+      "summary": "Checks whether absolute seeking is supported.",
+      "details": "",
+      "returns": "True when Seek can change the source position.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "IByteStream",
+      "source": "Audio/Sources/IByteStream.h",
+      "code": "class IByteStream",
+      "summary": "Provides seekable access to encoded audio bytes.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "MakeByteStream",
+      "source": "Audio/Sources/IByteStream.h",
+      "code": "std::unique_ptr<IByteStream> MakeByteStream(const AudioFile& source);",
+      "summary": "Creates a byte stream for a file or memory-backed audio source.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "Mp3FileReader",
+      "source": "Audio/Sources/Mp3FileReader.h",
+      "code": "class Mp3FileReader final : public IAudioReader",
+      "summary": "Reads MP3 audio decoded by a provider-supplied decoder.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Audio/Sources/Mp3FileReader.h",
+      "code": "Result Open(const AudioFile& file);",
+      "summary": "Opens a described MP3 file.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "file",
+          "text": "File description to decode."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Audio/Sources/Mp3FileReader.h",
+      "code": "Result Open(std::shared_ptr<const std::vector<std::byte>> buffer);",
+      "summary": "Opens an MP3 stream from owned encoded bytes.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "buffer",
+          "text": "Owned encoded audio bytes."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Read",
+      "source": "Audio/Sources/Mp3FileReader.h",
+      "code": "Result Read(AudioBuffer& destination) override;",
+      "summary": "Reads frames into a matching destination buffer.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "destination",
+          "text": "Buffer to fill."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Rewind",
+      "source": "Audio/Sources/Mp3FileReader.h",
+      "code": "Result Rewind() override;",
+      "summary": "Moves the read position to the first frame.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Seek",
+      "source": "Audio/Sources/Mp3FileReader.h",
+      "code": "Result Seek(std::uint64_t frame) override;",
+      "summary": "Seeks to an absolute MP3 frame.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "frame",
+          "text": "Position of the next frame to read."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "IsOpen",
+      "source": "Audio/Sources/Mp3FileReader.h",
+      "code": "bool IsOpen() const noexcept override;",
+      "summary": "Checks whether an MP3 file is open.",
+      "details": "",
+      "returns": "True when the reader can be read.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "EndOfFile",
+      "source": "Audio/Sources/Mp3FileReader.h",
+      "code": "bool EndOfFile() const noexcept override;",
+      "summary": "Checks whether no frames remain to be read.",
+      "details": "",
+      "returns": "True when the reader is open and at EOF.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Position",
+      "source": "Audio/Sources/Mp3FileReader.h",
+      "code": "std::uint64_t Position() const noexcept override;",
+      "summary": "Gets the next frame that will be returned by Read.",
+      "details": "",
+      "returns": "Current source position in frames.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Format",
+      "source": "Audio/Sources/Mp3FileReader.h",
+      "code": "const AudioFormat& Format() const noexcept override;",
+      "summary": "Gets the decoded MP3 format.",
+      "details": "",
+      "returns": "Source format.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "FrameCount",
+      "source": "Audio/Sources/Mp3FileReader.h",
+      "code": "std::uint64_t FrameCount() const noexcept override;",
+      "summary": "Gets the total number of decoded source frames.",
+      "details": "",
+      "returns": "Total frame count.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "FramesRemaining",
+      "source": "Audio/Sources/Mp3FileReader.h",
+      "code": "std::uint64_t FramesRemaining() const noexcept override;",
+      "summary": "Gets the number of frames remaining from the current position.",
+      "details": "",
+      "returns": "Remaining frame count.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "CanSeek",
+      "source": "Audio/Sources/Mp3FileReader.h",
+      "code": "bool CanSeek() const noexcept override;",
+      "summary": "Reports whether absolute seeking is available.",
+      "details": "",
+      "returns": "True while the reader is open.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "OggFileReader",
+      "source": "Audio/Sources/OggFileReader.h",
+      "code": "class OggFileReader final : public IAudioReader",
+      "summary": "Reads Ogg audio through a background Vorbis decoder.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Audio/Sources/OggFileReader.h",
+      "code": "Result Open(const AudioFile& file);",
+      "summary": "Opens an Ogg file.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "file",
+          "text": "File description to decode."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Audio/Sources/OggFileReader.h",
+      "code": "Result Open(std::shared_ptr<const std::vector<std::byte>> buffer);",
+      "summary": "Opens an Ogg stream from encoded memory.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "buffer",
+          "text": "Owned encoded Ogg bytes."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "StreamingAudioReader",
+      "source": "Audio/Sources/StreamingAudioReader.h",
+      "code": "class StreamingAudioReader final : public IAudioReader",
+      "summary": "Provides bounded background decoding for an audio reader.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "WavFileReader",
+      "source": "Audio/Sources/WavFileReader.h",
+      "code": "class WavFileReader final : public IAudioReader",
+      "summary": "Reads WAV audio into float buffers.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Audio/Sources/WavFileReader.h",
+      "code": "Result Open(const AudioFile& file);",
+      "summary": "Opens a described audio file.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "file",
+          "text": "File description."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Audio/Sources/WavFileReader.h",
+      "code": "Result Open(const std::string& path);",
+      "summary": "Opens a WAV file by path.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "path",
+          "text": "WAV file path."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Audio/Sources/WavFileReader.h",
+      "code": "Result Open(std::shared_ptr<const std::vector<std::byte>> buffer);",
+      "summary": "Opens WAV bytes from an owned memory buffer.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "buffer",
+          "text": "Encoded WAV bytes retained for the reader lifetime."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Read",
+      "source": "Audio/Sources/WavFileReader.h",
+      "code": "Result Read(AudioBuffer& destination) override;",
+      "summary": "Reads frames into a matching buffer.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "destination",
+          "text": "Buffer to fill."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Rewind",
+      "source": "Audio/Sources/WavFileReader.h",
+      "code": "Result Rewind() override;",
+      "summary": "Moves the read position back to the first frame.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Seek",
+      "source": "Audio/Sources/WavFileReader.h",
+      "code": "Result Seek(std::uint64_t frame) override;",
+      "summary": "Seeks to an absolute WAV frame.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "frame",
+          "text": "Position of the next frame to read."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "IsOpen",
+      "source": "Audio/Sources/WavFileReader.h",
+      "code": "bool IsOpen() const noexcept override;",
+      "summary": "Checks whether a file is open.",
+      "details": "",
+      "returns": "True when the reader is open.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "EndOfFile",
+      "source": "Audio/Sources/WavFileReader.h",
+      "code": "bool EndOfFile() const noexcept override;",
+      "summary": "Checks whether all frames have been read.",
+      "details": "",
+      "returns": "True at end of file.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Position",
+      "source": "Audio/Sources/WavFileReader.h",
+      "code": "std::uint64_t Position() const noexcept override;",
+      "summary": "Gets the next frame that will be returned by Read.",
+      "details": "",
+      "returns": "Current source position in frames.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Format",
+      "source": "Audio/Sources/WavFileReader.h",
+      "code": "const AudioFormat& Format() const noexcept override;",
+      "summary": "Gets the file audio format.",
+      "details": "",
+      "returns": "The decoded format.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "FrameCount",
+      "source": "Audio/Sources/WavFileReader.h",
+      "code": "std::uint64_t FrameCount() const noexcept override;",
+      "summary": "Gets the total frame count.",
+      "details": "",
+      "returns": "Total frames.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "FramesRemaining",
+      "source": "Audio/Sources/WavFileReader.h",
+      "code": "std::uint64_t FramesRemaining() const noexcept override;",
+      "summary": "Gets the unread frame count.",
+      "details": "",
+      "returns": "Remaining frames.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "CanSeek",
+      "source": "Audio/Sources/WavFileReader.h",
+      "code": "bool CanSeek() const noexcept override;",
+      "summary": "Reports that resident samples support absolute seeking.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "PluginEffectAdapter",
+      "source": "Plugins/PluginEffectAdapter.h",
+      "code": "class PluginEffectAdapter final : public Audio::IAudioEffect",
+      "summary": "Adapts one loaded plugin instance to the core effect contract.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Process",
+      "source": "Plugins/PluginEffectAdapter.h",
+      "code": "bool Process(Audio::AudioBuffer& buffer) noexcept override;",
+      "summary": "Processes a core audio buffer through the plugin.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Reset",
+      "source": "Plugins/PluginEffectAdapter.h",
+      "code": "void Reset() noexcept override;",
+      "summary": "Resets the plugin instance.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SetParameter",
+      "source": "Plugins/PluginEffectAdapter.h",
+      "code": "bool SetParameter(std::string_view name, float value) noexcept;",
+      "summary": "Sets a plugin parameter.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "GetParameter",
+      "source": "Plugins/PluginEffectAdapter.h",
+      "code": "bool GetParameter(std::string_view name, float& value) noexcept;",
+      "summary": "Gets a plugin parameter.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "IsReady",
+      "source": "Plugins/PluginEffectAdapter.h",
+      "code": "bool IsReady() const noexcept;",
+      "summary": "Checks whether plugin instance creation succeeded.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "PluginHandle",
+      "source": "Plugins/PluginHandle.h",
+      "code": "class PluginHandle final",
+      "summary": "Owns a loaded plugin library and its plugin instance.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Create",
+      "source": "Plugins/PluginHandle.h",
+      "code": "Audio::Result Create(const PluginInstanceConfig& config);",
+      "summary": "Creates the plugin instance.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Process",
+      "source": "Plugins/PluginHandle.h",
+      "code": "bool Process(PluginAudioBuffer& buffer) noexcept;",
+      "summary": "Processes one buffer.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Reset",
+      "source": "Plugins/PluginHandle.h",
+      "code": "void Reset() noexcept;",
+      "summary": "Resets the plugin instance.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SetParameter",
+      "source": "Plugins/PluginHandle.h",
+      "code": "bool SetParameter(std::string_view name, float value) noexcept;",
+      "summary": "Sets a plugin parameter.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "GetParameter",
+      "source": "Plugins/PluginHandle.h",
+      "code": "bool GetParameter(std::string_view name, float& value) noexcept;",
+      "summary": "Gets a plugin parameter.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Name",
+      "source": "Plugins/PluginHandle.h",
+      "code": "const char* Name() const noexcept;",
+      "summary": "Gets the plugin name.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Id",
+      "source": "Plugins/PluginHandle.h",
+      "code": "const char* Id() const noexcept;",
+      "summary": "Gets the stable plugin identifier.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Version",
+      "source": "Plugins/PluginHandle.h",
+      "code": "const char* Version() const noexcept;",
+      "summary": "Gets the plugin version.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Description",
+      "source": "Plugins/PluginHandle.h",
+      "code": "const char* Description() const noexcept;",
+      "summary": "Gets the optional plugin description.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Vendor",
+      "source": "Plugins/PluginHandle.h",
+      "code": "const char* Vendor() const noexcept;",
+      "summary": "Gets the optional plugin vendor.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "ParameterCount",
+      "source": "Plugins/PluginHandle.h",
+      "code": "std::uint32_t ParameterCount() const noexcept;",
+      "summary": "Gets the number of declared parameters.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Parameters",
+      "source": "Plugins/PluginHandle.h",
+      "code": "const PluginParameterDescriptor* Parameters() const noexcept;",
+      "summary": "Gets the declared parameter metadata.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "PluginManager",
+      "source": "Plugins/PluginManager.h",
+      "code": "class PluginManager final",
+      "summary": "Loads and validates plugins using an injected platform provider.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Load",
+      "source": "Plugins/PluginManager.h",
+      "code": "Audio::Result Load(\n        const std::filesystem::path& path,\n        std::unique_ptr<PluginHandle>& plugin);",
+      "summary": "Loads a plugin library and validates its descriptor.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "AAudioDecoder",
+      "source": "Providers/Android/AAudioDecoder.h",
+      "code": "class AAudioDecoder final : public Audio::IAudioDecoder",
+      "summary": "Decodes supported audio files using the Android media stack.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "APluginProvider",
+      "source": "Providers/Android/APluginProvider.h",
+      "code": "class APluginProvider final : public Providers::IPluginProvider",
+      "summary": "Loads Android plugin libraries through the provider boundary.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Providers/Android/APluginProvider.h",
+      "code": "Audio::Result Open(\n        const std::filesystem::path& path,\n        std::unique_ptr<Providers::IPluginLibrary>& library) override;",
+      "summary": "Opens an Android plugin library.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "OboeBackend",
+      "source": "Providers/Android/Oboe/OboeBackend.h",
+      "code": "class OboeBackend final : public Audio::IAudioBackend",
+      "summary": "Adapts an Oboe output stream to the common audio backend interface. The backend requests float32 interleaved output and reports the configuration negotiated by the Android audio system.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "OboeBackend",
+      "source": "Providers/Android/Oboe/OboeBackend.h",
+      "code": "~OboeBackend() override;",
+      "summary": "Releases the Oboe backend and its stream resources.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Providers/Android/Oboe/OboeBackend.h",
+      "code": "Audio::Result Open(const Audio::AudioStreamConfig& requestedConfig) override;",
+      "summary": "Opens the default Android output stream.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "requestedConfig",
+          "text": "Requested stream settings."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Start",
+      "source": "Providers/Android/Oboe/OboeBackend.h",
+      "code": "Audio::Result Start() override;",
+      "summary": "Starts audio rendering.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Recover",
+      "source": "Providers/Android/Oboe/OboeBackend.h",
+      "code": "Audio::Result Recover() override;",
+      "summary": "Reopens the default Android output stream.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Stop",
+      "source": "Providers/Android/Oboe/OboeBackend.h",
+      "code": "Audio::Result Stop() override;",
+      "summary": "Stops audio rendering.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Close",
+      "source": "Providers/Android/Oboe/OboeBackend.h",
+      "code": "void Close() noexcept override;",
+      "summary": "Stops and closes the stream.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SetCallback",
+      "source": "Providers/Android/Oboe/OboeBackend.h",
+      "code": "void SetCallback(Audio::AudioCallback callback) override;",
+      "summary": "Sets the callback used to fill output buffers.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [
+        {
+          "name": "callback",
+          "text": "Callback invoked for each render buffer."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "ActualConfig",
+      "source": "Providers/Android/Oboe/OboeBackend.h",
+      "code": "const Audio::AudioStreamConfig& ActualConfig() const noexcept override;",
+      "summary": "Gets the configuration negotiated by Oboe.",
+      "details": "",
+      "returns": "Active stream configuration.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "IPluginLibrary",
+      "source": "Providers/Contracts/IPluginLibrary.h",
+      "code": "class IPluginLibrary",
+      "summary": "Represents a loaded plugin library without exposing platform handles.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "IPluginLibrary",
+      "source": "Providers/Contracts/IPluginLibrary.h",
+      "code": "virtual ~IPluginLibrary() = default;",
+      "summary": "Releases the library.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Resolve",
+      "source": "Providers/Contracts/IPluginLibrary.h",
+      "code": "virtual void* Resolve(std::string_view name) noexcept = 0;",
+      "summary": "Resolves an exported symbol.",
+      "details": "",
+      "returns": "The symbol address, or nullptr when it is unavailable.",
+      "example": "",
+      "params": [
+        {
+          "name": "name",
+          "text": "Exported symbol name."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "IPluginProvider",
+      "source": "Providers/Contracts/IPluginProvider.h",
+      "code": "class IPluginProvider",
+      "summary": "Opens plugin libraries for a platform without exposing its loader API.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "IPluginProvider",
+      "source": "Providers/Contracts/IPluginProvider.h",
+      "code": "virtual ~IPluginProvider() = default;",
+      "summary": "Releases the provider.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Providers/Contracts/IPluginProvider.h",
+      "code": "virtual Audio::Result Open(\n        const std::filesystem::path& path,\n        std::unique_ptr<IPluginLibrary>& library) = 0;",
+      "summary": "Opens a plugin library.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "path",
+          "text": "Library path."
+        },
+        {
+          "name": "library",
+          "text": "Receives the opened library on success."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "LAudioDecoder",
+      "source": "Providers/Linux/LAudioDecoder.h",
+      "code": "class LAudioDecoder final : public Audio::IAudioDecoder",
+      "summary": "Decodes supported audio files using the Linux media stack.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "LAudioDecoder",
+      "source": "Providers/Linux/LAudioDecoder.h",
+      "code": "~LAudioDecoder() override;",
+      "summary": "Releases the decoder and its media resources.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Providers/Linux/LAudioDecoder.h",
+      "code": "Audio::Result Open(const Audio::AudioFile& file, Audio::DecoderInfo& destination) override;",
+      "summary": "Opens an audio stream and reads its metadata.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "file",
+          "text": "File description to open."
+        },
+        {
+          "name": "destination",
+          "text": "Destination for stream metadata."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Read",
+      "source": "Providers/Linux/LAudioDecoder.h",
+      "code": "Audio::Result Read(std::vector<float>& destination, std::size_t maxFrames,\n        std::size_t& framesRead) override;",
+      "summary": "Decodes up to the requested number of frames as interleaved float32 samples.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "destination",
+          "text": "Destination for decoded samples."
+        },
+        {
+          "name": "maxFrames",
+          "text": "Maximum number of frames to decode."
+        },
+        {
+          "name": "framesRead",
+          "text": "Receives the number of decoded frames."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Seek",
+      "source": "Providers/Linux/LAudioDecoder.h",
+      "code": "Audio::Result Seek(std::uint64_t frame) override;",
+      "summary": "Seeks to an absolute decoded frame.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "frame",
+          "text": "Position of the next frame to decode."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "EndOfFile",
+      "source": "Providers/Linux/LAudioDecoder.h",
+      "code": "bool EndOfFile() const noexcept override;",
+      "summary": "Checks whether the decoder has reached the end of its stream.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "LPluginProvider",
+      "source": "Providers/Linux/LPluginProvider.h",
+      "code": "class LPluginProvider final : public Providers::IPluginProvider",
+      "summary": "Loads Linux plugin libraries through the POSIX dynamic-loader API.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Providers/Linux/LPluginProvider.h",
+      "code": "Audio::Result Open(\n        const std::filesystem::path& path,\n        std::unique_ptr<Providers::IPluginLibrary>& library) override;",
+      "summary": "Opens a Linux plugin library.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "PipeWireBackend",
+      "source": "Providers/Linux/PipeWire/PipeWireBackend.h",
+      "code": "class PipeWireBackend final : public Audio::IAudioBackend",
+      "summary": "Adapts a PipeWire output stream to the common audio backend interface. The backend connects to the default PipeWire output target and renders float32 interleaved audio through the callback supplied by the mixer.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "PipeWireBackend",
+      "source": "Providers/Linux/PipeWire/PipeWireBackend.h",
+      "code": "~PipeWireBackend() override;",
+      "summary": "Releases the PipeWire backend and its stream resources.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Providers/Linux/PipeWire/PipeWireBackend.h",
+      "code": "Audio::Result Open(const Audio::AudioStreamConfig& requestedConfig) override;",
+      "summary": "Opens the default PipeWire output stream.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "requestedConfig",
+          "text": "Requested stream settings."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Start",
+      "source": "Providers/Linux/PipeWire/PipeWireBackend.h",
+      "code": "Audio::Result Start() override;",
+      "summary": "Starts PipeWire output rendering.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Recover",
+      "source": "Providers/Linux/PipeWire/PipeWireBackend.h",
+      "code": "Audio::Result Recover() override;",
+      "summary": "Reopens the PipeWire output stream using its last configuration.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Stop",
+      "source": "Providers/Linux/PipeWire/PipeWireBackend.h",
+      "code": "Audio::Result Stop() override;",
+      "summary": "Stops PipeWire output rendering.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Close",
+      "source": "Providers/Linux/PipeWire/PipeWireBackend.h",
+      "code": "void Close() noexcept override;",
+      "summary": "Stops and closes the PipeWire output stream.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SetCallback",
+      "source": "Providers/Linux/PipeWire/PipeWireBackend.h",
+      "code": "void SetCallback(Audio::AudioCallback callback) override;",
+      "summary": "Sets the callback used to fill output buffers.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [
+        {
+          "name": "callback",
+          "text": "Callback invoked for each render buffer."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "ActualConfig",
+      "source": "Providers/Linux/PipeWire/PipeWireBackend.h",
+      "code": "const Audio::AudioStreamConfig& ActualConfig() const noexcept override;",
+      "summary": "Gets the configuration used by the PipeWire stream.",
+      "details": "",
+      "returns": "Active stream configuration.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "WAudioDecoder",
+      "source": "Providers/Windows/WAudioDecoder.h",
+      "code": "class WAudioDecoder final : public Audio::IAudioDecoder",
+      "summary": "Decodes supported audio files using the Windows media stack.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "WPluginProvider",
+      "source": "Providers/Windows/WPluginProvider.h",
+      "code": "class WPluginProvider final : public Providers::IPluginProvider",
+      "summary": "Loads Windows plugin libraries through the provider boundary.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Providers/Windows/WPluginProvider.h",
+      "code": "Audio::Result Open(\n        const std::filesystem::path& path,\n        std::unique_ptr<Providers::IPluginLibrary>& library) override;",
+      "summary": "Opens a Windows plugin library.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "WasapiBackend",
+      "source": "Providers/Windows/Wasapi/WasapiBackend.h",
+      "code": "class WasapiBackend final : public Audio::IAudioBackend",
+      "summary": "Adapts WASAPI to the common audio backend interface.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "WasapiBackend",
+      "source": "Providers/Windows/Wasapi/WasapiBackend.h",
+      "code": "~WasapiBackend() override;",
+      "summary": "Releases the WASAPI backend.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Providers/Windows/Wasapi/WasapiBackend.h",
+      "code": "Audio::Result Open(const Audio::AudioStreamConfig& requestedConfig) override;",
+      "summary": "Opens the default output device.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "requestedConfig",
+          "text": "Requested stream settings."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Start",
+      "source": "Providers/Windows/Wasapi/WasapiBackend.h",
+      "code": "Audio::Result Start() override;",
+      "summary": "Starts output.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Recover",
+      "source": "Providers/Windows/Wasapi/WasapiBackend.h",
+      "code": "Audio::Result Recover() override;",
+      "summary": "Reopens the current default output endpoint.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Stop",
+      "source": "Providers/Windows/Wasapi/WasapiBackend.h",
+      "code": "Audio::Result Stop() override;",
+      "summary": "Stops output.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Close",
+      "source": "Providers/Windows/Wasapi/WasapiBackend.h",
+      "code": "void Close() noexcept override;",
+      "summary": "Closes the backend.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SetCallback",
+      "source": "Providers/Windows/Wasapi/WasapiBackend.h",
+      "code": "void SetCallback(Audio::AudioCallback callback) override;",
+      "summary": "Sets the output callback.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [
+        {
+          "name": "callback",
+          "text": "Callback used to fill output buffers."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "ActualConfig",
+      "source": "Providers/Windows/Wasapi/WasapiBackend.h",
+      "code": "const Audio::AudioStreamConfig& ActualConfig() const noexcept override;",
+      "summary": "Gets the negotiated stream settings.",
+      "details": "",
+      "returns": "Active stream configuration.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "WasapiDevice",
+      "source": "Providers/Windows/Wasapi/WasapiDevice.h",
+      "code": "class WasapiDevice",
+      "summary": "Controls a native WASAPI output device.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "WasapiDevice",
+      "source": "Providers/Windows/Wasapi/WasapiDevice.h",
+      "code": "~WasapiDevice();",
+      "summary": "Releases the WASAPI device.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Open",
+      "source": "Providers/Windows/Wasapi/WasapiDevice.h",
+      "code": "Audio::Result Open(const Audio::AudioStreamConfig& requestedConfig);",
+      "summary": "Opens the default output device.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "requestedConfig",
+          "text": "Requested stream settings."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Start",
+      "source": "Providers/Windows/Wasapi/WasapiDevice.h",
+      "code": "Audio::Result Start(Audio::AudioCallback callback);",
+      "summary": "Starts output using a render callback.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [
+        {
+          "name": "callback",
+          "text": "Callback used to fill output buffers."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Recover",
+      "source": "Providers/Windows/Wasapi/WasapiDevice.h",
+      "code": "Audio::Result Recover();",
+      "summary": "Reopens the current default output endpoint.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Stop",
+      "source": "Providers/Windows/Wasapi/WasapiDevice.h",
+      "code": "Audio::Result Stop();",
+      "summary": "Stops output.",
+      "details": "",
+      "returns": "Operation result.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Close",
+      "source": "Providers/Windows/Wasapi/WasapiDevice.h",
+      "code": "void Close() noexcept;",
+      "summary": "Closes the device and releases its resources.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "ActualConfig",
+      "source": "Providers/Windows/Wasapi/WasapiDevice.h",
+      "code": "const Audio::AudioStreamConfig& ActualConfig() const noexcept;",
+      "summary": "Gets the negotiated stream settings.",
+      "details": "",
+      "returns": "Active stream configuration.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "enum",
+      "name": "LogLevel",
+      "source": "Utils/Diagnostics/Log.h",
+      "code": "enum class LogLevel {\n    Info,\n    Debug,\n    Trace\n};",
+      "summary": "Sets how much diagnostic output is written.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "class",
+      "name": "Log",
+      "source": "Utils/Diagnostics/Log.h",
+      "code": "class Log",
+      "summary": "Writes LuAudio diagnostic messages.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "SetMinimumLevel",
+      "source": "Utils/Diagnostics/Log.h",
+      "code": "static void SetMinimumLevel(LogLevel level) noexcept;",
+      "summary": "Sets the lowest enabled log level.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [
+        {
+          "name": "level",
+          "text": "Minimum level to write."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "MinimumLevel",
+      "source": "Utils/Diagnostics/Log.h",
+      "code": "static LogLevel MinimumLevel() noexcept;",
+      "summary": "Gets the current minimum log level.",
+      "details": "",
+      "returns": "Current minimum level.",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Info",
+      "source": "Utils/Diagnostics/Log.h",
+      "code": "static void Info(std::string_view message) noexcept;",
+      "summary": "Writes an informational message.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [
+        {
+          "name": "message",
+          "text": "Message text."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Debug",
+      "source": "Utils/Diagnostics/Log.h",
+      "code": "static void Debug(std::string_view message) noexcept;",
+      "summary": "Writes a debug message.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [
+        {
+          "name": "message",
+          "text": "Message text."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Trace",
+      "source": "Utils/Diagnostics/Log.h",
+      "code": "static void Trace(std::string_view message) noexcept;",
+      "summary": "Writes a trace message.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [
+        {
+          "name": "message",
+          "text": "Message text."
+        }
+      ],
+      "related": [],
+      "isInternal": false
+    },
+    {
+      "kind": "method",
+      "name": "Write",
+      "source": "Utils/Diagnostics/Log.h",
+      "code": "static void Write(LogLevel level, std::string_view message) noexcept;",
+      "summary": "Writes a message at the given level.",
+      "details": "",
+      "returns": "",
+      "example": "",
+      "params": [],
+      "related": [],
+      "isInternal": true
+    }
+  ]
+}

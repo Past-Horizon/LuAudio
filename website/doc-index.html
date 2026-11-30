@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="LuAudio API index.">
+    <title>API Index - LuAudio</title>
+    <link rel="stylesheet" href="./css/index.css">
+    <link rel="stylesheet" href="./css/docs.css">
+    <link rel="stylesheet" href="./css/scrollbars.css">
+    <link rel="stylesheet" href="./css/doc-index.css">
+</head>
+<body class="docs-page doc-index-page">
+    <header class="site-header">
+        <a class="site-name" href="./index.html">LuAudio</a>
+        <nav class="site-nav">
+            <a href="./docs.html">Docs</a>
+            <a href="./examples.html">Examples</a>
+            <a href="https://github.com/Past-Horizon/LuAudio">Repository</a>
+        </nav>
+    </header>
+
+    <main class="doc-index-main">
+        <div class="index-content docs-scrollable">
+            <div class="index-top">
+                <label class="visually-hidden" for="index-search">Search API entries</label>
+                <details id="index-kind-filter" class="index-kind-filter">
+                    <summary class="index-kind-filter-trigger">Kind<span id="index-kind-filter-count"></span></summary>
+                    <fieldset id="index-kind-filter-options" class="index-kind-filter-menu">
+                        <legend class="visually-hidden">Filter API entries</legend>
+                        <label><input type="checkbox" value="enum"> Enum</label>
+                        <label><input type="checkbox" value="struct"> Struct</label>
+                        <label><input type="checkbox" value="method"> Method</label>
+                        <label><input type="checkbox" value="internal"> Internal</label>
+                    </fieldset>
+                </details>
+                <p id="index-search-status" class="index-search-status" role="status" aria-live="polite" hidden></p>
+                <input id="index-search" type="search" placeholder='For example "Resume"' autocomplete="off" aria-controls="index-drawers">
+            </div>
+            <div class="index-drawers" id="index-drawers"></div>
+        </div>
+    </main>
+    <script type="module" src="./scripts/doc-index.js"></script>
+</body>
+</html>
