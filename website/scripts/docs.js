@@ -1,23 +1,5 @@
-import DOMPurify from "dompurify";
-import hljs from "highlight.js/lib/core";
-import cpp from "highlight.js/lib/languages/cpp";
-import "highlight.js/styles/github-dark.css";
-import { marked } from "marked";
 import documentMap from "../data/docs.json";
-
-hljs.registerLanguage("cpp", cpp);
-marked.use({
-    renderer: {
-        code({ text, lang }) {
-            if (!lang || !hljs.getLanguage(lang.toLowerCase())) {
-                return false;
-            }
-
-            const highlighted = hljs.highlight(text, { language: "cpp" }).value;
-            return `<pre><code class="hljs language-cpp">${highlighted}</code></pre>`;
-        },
-    },
-});
+import { renderMarkdown } from "./render-markdown.js";
 
 const content = document.querySelector("#markdown-body");
 const sidebar = document.querySelector("#sidebar-content");
@@ -52,7 +34,7 @@ const renderDocument = async (fileName, sourcePath) => {
     currentMarkdown = markdown;
     currentFileName = fileName;
     downloadButton.disabled = false;
-    content.innerHTML = DOMPurify.sanitize(await marked.parse(markdown));
+    content.innerHTML = await renderMarkdown(markdown);
 };
 
 const setActionsOpen = (isOpen) => {

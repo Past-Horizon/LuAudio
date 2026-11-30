@@ -150,21 +150,6 @@
     color: var(--text);
 }
 
-.markdown-content pre
-{
-    padding: 1rem;
-    border-radius: var(--corner);
-    background-color: var(--bg-alt);
-    color: var(--text);
-    overflow-x: auto;
-}
-
-.markdown-content pre code.hljs
-{
-    padding: 0;
-    background-color: transparent;
-}
-
 .markdown-content table
 {
     border-collapse: collapse;

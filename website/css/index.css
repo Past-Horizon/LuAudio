@@ -110,6 +110,41 @@ main
     color: var(--text);
 }
 
+.code-examples h3
+{
+    margin: 0 0 0.25rem;
+    color: var(--text);
+}
+
+.code-example + .code-example
+{
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--surface-alt);
+}
+
+.code-example p
+{
+    margin: 0 0 0.75rem;
+}
+
+.markdown-content pre,
+.code-block
+{
+    padding: 1rem;
+    overflow-x: auto;
+    border-radius: var(--corner);
+    background-color: var(--bg-alt);
+    color: var(--text);
+}
+
+.markdown-content pre code.hljs,
+.code-block code.hljs
+{
+    padding: 0;
+    background-color: transparent;
+}
+
 .intro h1
 {
     font-size: clamp(2rem, 3.5vw, 2.75rem);
