@@ -1,9 +1,9 @@
 #include <cstdio>
 #include <mutex>
 
-#include <LuAudio/Utils/Diagnostics/Log.h>
+#include <LuAudio/Diagnostics/Logger.h>
 
-namespace LuAudio::Utils {
+namespace LuAudio::Diagnostics {
 
 namespace {
 

@@ -55,15 +55,15 @@ class VorbisDecoder final : public IAudioDecoder {
 public:
     ~VorbisDecoder() override { Close(); }
 
-    Result Open(const AudioFile& file, DecoderInfo& destination) override
+    Core::Result Open(const AudioFile& file, DecoderInfo& destination) override
     {
         Close();
         if (!file.IsValid() || file.Type() != AudioFileType::Ogg) {
-            return Result::Failure(ResultCode::InvalidArgument, "Audio file is not Ogg");
+            return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Audio file is not Ogg");
         }
         byteStream_ = MakeByteStream(file);
         if (byteStream_ == nullptr) {
-            return Result::Failure(ResultCode::ProcessingFailed,
+            return Core::Result::Failure(Core::ResultCode::ProcessingFailed,
                 "Unable to open Ogg Vorbis file");
         }
         const ov_callbacks callbacks{
@@ -73,7 +73,7 @@ public:
             &VorbisTellCallback};
         if (ov_open_callbacks(byteStream_.get(), &stream_, nullptr, 0, callbacks) != 0) {
             byteStream_.reset();
-            return Result::Failure(ResultCode::ProcessingFailed,
+            return Core::Result::Failure(Core::ResultCode::ProcessingFailed,
                 "Unable to open Ogg Vorbis stream");
         }
         open_ = true;
@@ -83,29 +83,29 @@ public:
             static_cast<unsigned long long>(info->rate) > std::numeric_limits<std::uint32_t>::max() ||
             static_cast<unsigned long long>(info->channels) > std::numeric_limits<std::uint32_t>::max()) {
             Close();
-            return Result::Failure(ResultCode::ProcessingFailed,
+            return Core::Result::Failure(Core::ResultCode::ProcessingFailed,
                 "Ogg stream has invalid Vorbis metadata");
         }
         destination.format = AudioFormat{static_cast<std::uint32_t>(info->rate),
             static_cast<std::uint32_t>(info->channels), SampleType::Float32,
             ChannelLayout::Interleaved};
         destination.frameCount = static_cast<std::uint64_t>(frameCount);
-        return Result::Success();
+        return Core::Result::Success();
     }
 
-    Result Read(std::vector<float>& destination, std::size_t maxFrames,
+    Core::Result Read(std::vector<float>& destination, std::size_t maxFrames,
         std::size_t& framesRead) override
     {
         framesRead = 0;
         if (!open_ || maxFrames > std::numeric_limits<int>::max()) {
-            return Result::Failure(ResultCode::InvalidState, "Ogg decoder is not open");
+            return Core::Result::Failure(Core::ResultCode::InvalidState, "Ogg decoder is not open");
         }
         const vorbis_info* info = ov_info(&stream_, -1);
         float** planar = nullptr;
         const long decoded = ov_read_float(&stream_, &planar,
             static_cast<int>(maxFrames), nullptr);
         if (decoded < 0 || info == nullptr) {
-            return Result::Failure(ResultCode::ProcessingFailed,
+            return Core::Result::Failure(Core::ResultCode::ProcessingFailed,
                 "Unable to decode Ogg Vorbis samples");
         }
         framesRead = static_cast<std::size_t>(decoded);
@@ -116,17 +116,17 @@ public:
                     static_cast<std::size_t>(channel)] = planar[channel][frame];
             }
         }
-        return Result::Success();
+        return Core::Result::Success();
     }
 
-    Result Seek(std::uint64_t frame) override
+    Core::Result Seek(std::uint64_t frame) override
     {
         if (!open_ || frame > static_cast<std::uint64_t>(std::numeric_limits<ogg_int64_t>::max()) ||
             ov_pcm_seek(&stream_, static_cast<ogg_int64_t>(frame)) != 0) {
-            return Result::Failure(ResultCode::ProcessingFailed,
+            return Core::Result::Failure(Core::ResultCode::ProcessingFailed,
                 "Unable to seek Ogg Vorbis stream");
         }
-        return Result::Success();
+        return Core::Result::Success();
     }
 
     bool EndOfFile() const noexcept override
@@ -164,27 +164,27 @@ OggFileReader::~OggFileReader()
 {
 }
 
-Result OggFileReader::Open(const AudioFile& file)
+Core::Result OggFileReader::Open(const AudioFile& file)
 {
     return reader_.Open(file, AudioFileType::Ogg);
 }
 
-Result OggFileReader::Open(std::shared_ptr<const std::vector<std::byte>> buffer)
+Core::Result OggFileReader::Open(std::shared_ptr<const std::vector<std::byte>> buffer)
 {
     return Open(AudioFile::FromMemory(std::move(buffer), AudioFileType::Ogg));
 }
 
-Result OggFileReader::Read(AudioBuffer& destination)
+Core::Result OggFileReader::Read(AudioBuffer& destination)
 {
     return reader_.Read(destination);
 }
 
-Result OggFileReader::Rewind()
+Core::Result OggFileReader::Rewind()
 {
     return reader_.Rewind();
 }
 
-Result OggFileReader::Seek(std::uint64_t frame)
+Core::Result OggFileReader::Seek(std::uint64_t frame)
 {
     return reader_.Seek(frame);
 }

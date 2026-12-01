@@ -5,8 +5,8 @@
 #include <vector>
 
 #include <LuAudio/Audio/Contracts/IAudioSink.h>
-#include <LuAudio/Audio/Contracts/Automation.h>
-#include <LuAudio/Audio/Contracts/Result.h>
+#include <LuAudio/Audio/Contracts/Keyframes.h>
+#include <LuAudio/Core/Result.h>
 #include <LuAudio/Audio/Processing/AudioEffectChain.h>
 #include <LuAudio/Audio/Sources/IAudioReader.h>
 
@@ -19,13 +19,13 @@ class OfflineRenderer {
 public:
     struct Source {
         struct ControlBinding {
-            Automation::TargetHandle target;
-            std::shared_ptr<Automation::IControlTarget> control;
+            Keyframes::TargetHandle target;
+            std::shared_ptr<Keyframes::IControlTarget> control;
         };
 
         std::unique_ptr<IAudioReader> reader;
         std::shared_ptr<const AudioEffectChain> effects;
-        std::shared_ptr<const Automation::IAutomationSet> controls;
+        std::shared_ptr<const Keyframes::IKeyframesSet> controls;
         std::vector<ControlBinding> controlBindings;
         float gain = 1.0F;
     };
@@ -38,7 +38,7 @@ public:
      * @param framesPerBlock Maximum frames processed per iteration.
      * @returns Operation result.
      */
-    static Result Render(
+    static Core::Result Render(
         IAudioReader& reader,
         IAudioSink& sink,
         AudioEffectChain* effects = nullptr,
@@ -53,7 +53,7 @@ public:
      * @param framesPerBlock Maximum frames processed per iteration.
      * @returns Operation result.
      */
-    static Result RenderSources(
+    static Core::Result RenderSources(
         std::vector<Source> sources,
         const AudioFormat& outputFormat,
         IAudioSink& sink,

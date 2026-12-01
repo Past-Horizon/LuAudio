@@ -33,7 +33,7 @@ private:
 
 }
 
-Audio::Result APluginProvider::Open(
+Core::Result APluginProvider::Open(
     const std::filesystem::path& path,
     std::unique_ptr<Providers::IPluginLibrary>& library)
 {
@@ -46,13 +46,13 @@ Audio::Result APluginProvider::Open(
             message += loaderError;
             message += ")";
         }
-        return Audio::Result::Failure(
-            Audio::ResultCode::BackendUnavailable,
+        return Core::Result::Failure(
+            Core::ResultCode::BackendUnavailable,
             std::move(message));
     }
 
     library = std::make_unique<APluginLibrary>(handle);
-    return Audio::Result::Success();
+    return Core::Result::Success();
 }
 
 }

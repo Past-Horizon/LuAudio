@@ -8,7 +8,7 @@ namespace LuAudio::Providers::Linux {
 class LPluginProvider final : public Providers::IPluginProvider {
 public:
     /** @summary Opens a Linux plugin library. */
-    Audio::Result Open(
+    Core::Result Open(
         const std::filesystem::path& path,
         std::unique_ptr<Providers::IPluginLibrary>& library) override;
 };

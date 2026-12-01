@@ -5,7 +5,7 @@
 #include <utility>
 
 #include <LuAudio/Providers/Windows/Wasapi/WasapiDevice.h>
-#include <LuAudio/Utils/Diagnostics/Log.h>
+#include <LuAudio/Diagnostics/Logger.h>
 
 #ifdef _WIN32
 #include <audioclient.h>
@@ -23,10 +23,10 @@ namespace {
 
 using Microsoft::WRL::ComPtr;
 
-Audio::Result BackendFailure(HRESULT result, const char* operation)
+Core::Result BackendFailure(HRESULT result, const char* operation)
 {
-    return Audio::Result::Failure(
-        Audio::ResultCode::BackendUnavailable,
+    return Core::Result::Failure(
+        Core::ResultCode::BackendUnavailable,
         std::string(operation) + " failed with HRESULT " + std::to_string(static_cast<unsigned long>(result)));
 }
 
@@ -67,12 +67,12 @@ public:
         Close();
     }
 
-    Audio::Result Open(const Audio::AudioStreamConfig& requestedConfig)
+    Core::Result Open(const Audio::AudioStreamConfig& requestedConfig)
     {
-        Utils::Log::Debug("Opening WASAPI device");
+        Diagnostics::Log::Debug("Opening WASAPI device");
         if (!requestedConfig.IsValid()) {
-            Utils::Log::Info("WASAPI device rejected an invalid configuration");
-            return Audio::Result::Failure(Audio::ResultCode::InvalidArgument, "Invalid WASAPI configuration");
+            Diagnostics::Log::Info("WASAPI device rejected an invalid configuration");
+            return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Invalid WASAPI configuration");
         }
 
         requestedConfig_ = requestedConfig;
@@ -113,8 +113,8 @@ public:
         if (!IsFloat32(*mixFormat)) {
             CoTaskMemFree(mixFormat);
             Close();
-            return Audio::Result::Failure(
-                Audio::ResultCode::BackendUnavailable,
+            return Core::Result::Failure(
+                Core::ResultCode::BackendUnavailable,
                 "The default WASAPI endpoint does not expose 32-bit float audio");
         }
 
@@ -155,7 +155,7 @@ public:
         stopHandle_ = CreateEventW(nullptr, TRUE, FALSE, nullptr);
         if (eventHandle_ == nullptr || stopHandle_ == nullptr) {
             Close();
-            return Audio::Result::Failure(Audio::ResultCode::BackendUnavailable, "CreateEventW failed");
+            return Core::Result::Failure(Core::ResultCode::BackendUnavailable, "CreateEventW failed");
         }
 
         result = audioClient_->SetEventHandle(eventHandle_);
@@ -165,29 +165,29 @@ public:
         }
 
         renderBuffer_ = Audio::AudioBuffer(actualConfig_.format, bufferFrameCount_);
-        Utils::Log::Info("WASAPI device opened");
-        return Audio::Result::Success();
+        Diagnostics::Log::Info("WASAPI device opened");
+        return Core::Result::Success();
     }
 
-    Audio::Result Recover()
+    Core::Result Recover()
     {
         if (!requestedConfig_.IsValid()) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::InvalidState,
+            return Core::Result::Failure(
+                Core::ResultCode::InvalidState,
                 "WASAPI device has no configuration to recover");
         }
         Close();
         return Open(requestedConfig_);
     }
 
-    Audio::Result Start(Audio::AudioCallback callback)
+    Core::Result Start(Audio::AudioCallback callback)
     {
-        Utils::Log::Debug("Starting WASAPI device");
+        Diagnostics::Log::Debug("Starting WASAPI device");
         if (audioClient_ == nullptr || eventHandle_ == nullptr || stopHandle_ == nullptr) {
-            return Audio::Result::Failure(Audio::ResultCode::InvalidState, "WASAPI device is not open");
+            return Core::Result::Failure(Core::ResultCode::InvalidState, "WASAPI device is not open");
         }
         if (running_) {
-            return Audio::Result::Failure(Audio::ResultCode::InvalidState, "WASAPI device is already running");
+            return Core::Result::Failure(Core::ResultCode::InvalidState, "WASAPI device is already running");
         }
 
         callback_ = std::move(callback);
@@ -199,15 +199,15 @@ public:
 
         running_ = true;
         renderThread_ = std::thread(&Implementation::RenderLoop, this);
-        Utils::Log::Info("WASAPI device started");
-        return Audio::Result::Success();
+        Diagnostics::Log::Info("WASAPI device started");
+        return Core::Result::Success();
     }
 
-    Audio::Result Stop()
+    Core::Result Stop()
     {
-        Utils::Log::Trace("Stopping WASAPI device");
+        Diagnostics::Log::Trace("Stopping WASAPI device");
         if (!running_) {
-            return Audio::Result::Success();
+            return Core::Result::Success();
         }
 
         running_ = false;
@@ -221,13 +221,13 @@ public:
             return BackendFailure(result, "IAudioClient::Stop");
         }
 
-        Utils::Log::Info("WASAPI device stopped");
-        return Audio::Result::Success();
+        Diagnostics::Log::Info("WASAPI device stopped");
+        return Core::Result::Success();
     }
 
     void Close() noexcept
     {
-        Utils::Log::Debug("Closing WASAPI device");
+        Diagnostics::Log::Debug("Closing WASAPI device");
         Stop();
         renderClient_.Reset();
         audioClient_.Reset();
@@ -319,30 +319,30 @@ private:
 #else
     ~Implementation() = default;
 
-    Audio::Result Open(const Audio::AudioStreamConfig&)
+    Core::Result Open(const Audio::AudioStreamConfig&)
     {
-        return Audio::Result::Failure(
-            Audio::ResultCode::BackendUnavailable,
+        return Core::Result::Failure(
+            Core::ResultCode::BackendUnavailable,
             "WASAPI is only available on Windows");
     }
 
-    Audio::Result Start(Audio::AudioCallback)
+    Core::Result Start(Audio::AudioCallback)
     {
-        return Audio::Result::Failure(
-            Audio::ResultCode::BackendUnavailable,
+        return Core::Result::Failure(
+            Core::ResultCode::BackendUnavailable,
             "WASAPI is only available on Windows");
     }
 
-    Audio::Result Recover()
+    Core::Result Recover()
     {
-        return Audio::Result::Failure(
-            Audio::ResultCode::BackendUnavailable,
+        return Core::Result::Failure(
+            Core::ResultCode::BackendUnavailable,
             "WASAPI is only available on Windows");
     }
 
-    Audio::Result Stop()
+    Core::Result Stop()
     {
-        return Audio::Result::Success();
+        return Core::Result::Success();
     }
 
     void Close() noexcept
@@ -365,22 +365,22 @@ WasapiDevice::WasapiDevice()
 
 WasapiDevice::~WasapiDevice() = default;
 
-Audio::Result WasapiDevice::Open(const Audio::AudioStreamConfig& requestedConfig)
+Core::Result WasapiDevice::Open(const Audio::AudioStreamConfig& requestedConfig)
 {
     return implementation_->Open(requestedConfig);
 }
 
-Audio::Result WasapiDevice::Start(Audio::AudioCallback callback)
+Core::Result WasapiDevice::Start(Audio::AudioCallback callback)
 {
     return implementation_->Start(std::move(callback));
 }
 
-Audio::Result WasapiDevice::Recover()
+Core::Result WasapiDevice::Recover()
 {
     return implementation_->Recover();
 }
 
-Audio::Result WasapiDevice::Stop()
+Core::Result WasapiDevice::Stop()
 {
     return implementation_->Stop();
 }

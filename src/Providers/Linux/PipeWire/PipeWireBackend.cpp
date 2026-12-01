@@ -4,7 +4,7 @@
 
 #include <LuAudio/Providers/Linux/PipeWire/PipeWireBackend.h>
 
-#include <LuAudio/Utils/Diagnostics/Log.h>
+#include <LuAudio/Diagnostics/Logger.h>
 
 #include <pipewire/pipewire.h>
 #include <pipewire/stream.h>
@@ -24,16 +24,16 @@ namespace LuAudio::Providers::Linux::PipeWire {
 
 namespace {
 
-Audio::Result ToResult(const char* action, int status)
+Core::Result ToResult(const char* action, int status)
 {
     if (status == 0) {
-        return Audio::Result::Success();
+        return Core::Result::Success();
     }
 
     const auto code = status < 0
-        ? Audio::ResultCode::BackendUnavailable
-        : Audio::ResultCode::InvalidArgument;
-    return Audio::Result::Failure(code, std::string(action) + " failed with status " + std::to_string(status));
+        ? Core::ResultCode::BackendUnavailable
+        : Core::ResultCode::InvalidArgument;
+    return Core::Result::Failure(code, std::string(action) + " failed with status " + std::to_string(status));
 }
 
 }
@@ -51,16 +51,16 @@ public:
         pw_deinit();
     }
 
-    Audio::Result Open(const Audio::AudioStreamConfig& requestedConfig)
+    Core::Result Open(const Audio::AudioStreamConfig& requestedConfig)
     {
         if (!requestedConfig.IsValid()) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::InvalidArgument,
+            return Core::Result::Failure(
+                Core::ResultCode::InvalidArgument,
                 "Invalid PipeWire stream configuration");
         }
         if (stream_ != nullptr) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::InvalidState,
+            return Core::Result::Failure(
+                Core::ResultCode::InvalidState,
                 "PipeWire backend is already open");
         }
 
@@ -68,23 +68,23 @@ public:
 
         mainLoop_ = pw_thread_loop_new("luaudio-pipewire", nullptr);
         if (!mainLoop_) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::BackendUnavailable,
+            return Core::Result::Failure(
+                Core::ResultCode::BackendUnavailable,
                 "Unable to create PipeWire main loop");
         }
 
         context_ = pw_context_new(pw_thread_loop_get_loop(mainLoop_), nullptr, 0);
         if (!context_) {
             Close();
-            return Audio::Result::Failure(
-                Audio::ResultCode::BackendUnavailable,
+            return Core::Result::Failure(
+                Core::ResultCode::BackendUnavailable,
                 "Unable to create PipeWire context");
         }
 
         if (pw_thread_loop_start(mainLoop_) < 0) {
             Close();
-            return Audio::Result::Failure(
-                Audio::ResultCode::BackendUnavailable,
+            return Core::Result::Failure(
+                Core::ResultCode::BackendUnavailable,
                 "Unable to start PipeWire thread loop");
         }
         loopStarted_ = true;
@@ -94,8 +94,8 @@ public:
         pw_thread_loop_unlock(mainLoop_);
         if (!core_) {
             Close();
-            return Audio::Result::Failure(
-                Audio::ResultCode::BackendUnavailable,
+            return Core::Result::Failure(
+                Core::ResultCode::BackendUnavailable,
                 "Unable to connect to PipeWire core");
         }
 
@@ -123,8 +123,8 @@ public:
         if (!stream_) {
             pw_thread_loop_unlock(mainLoop_);
             Close();
-            return Audio::Result::Failure(
-                Audio::ResultCode::BackendUnavailable,
+            return Core::Result::Failure(
+                Core::ResultCode::BackendUnavailable,
                 "Unable to create PipeWire stream");
         }
 
@@ -162,8 +162,8 @@ public:
                     ? "PipeWire stream negotiation timed out"
                     : streamError_;
                 Close();
-                return Audio::Result::Failure(
-                    Audio::ResultCode::BackendUnavailable,
+                return Core::Result::Failure(
+                    Core::ResultCode::BackendUnavailable,
                     error);
             }
         }
@@ -182,43 +182,43 @@ public:
         if (buffer_.FrameCount() < minimumFrameCount) {
             buffer_ = Audio::AudioBuffer(actualConfig_.format, minimumFrameCount);
         }
-        return Audio::Result::Success();
+        return Core::Result::Success();
     }
 
-    Audio::Result Start()
+    Core::Result Start()
     {
         if (stream_ == nullptr) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::InvalidState,
+            return Core::Result::Failure(
+                Core::ResultCode::InvalidState,
                 "PipeWire backend is not open");
         }
         if (running_) {
-            return Audio::Result::Success();
+            return Core::Result::Success();
         }
 
         if (streamState_ == PW_STREAM_STATE_ERROR) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::BackendUnavailable,
+            return Core::Result::Failure(
+                Core::ResultCode::BackendUnavailable,
                 streamError_.empty() ? "PipeWire stream is in an error state" : streamError_);
         }
         pw_thread_loop_lock(mainLoop_);
         const auto result = pw_stream_set_active(stream_, true);
         pw_thread_loop_unlock(mainLoop_);
         if (result < 0) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::BackendUnavailable,
+            return Core::Result::Failure(
+                Core::ResultCode::BackendUnavailable,
                 "Unable to activate PipeWire stream");
         }
 
         running_ = true;
-        return Audio::Result::Success();
+        return Core::Result::Success();
     }
 
-    Audio::Result Recover()
+    Core::Result Recover()
     {
         if (!requestedConfig_.IsValid()) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::InvalidState,
+            return Core::Result::Failure(
+                Core::ResultCode::InvalidState,
                 "PipeWire backend has no configuration to recover");
         }
 
@@ -226,28 +226,28 @@ public:
         return Open(requestedConfig_);
     }
 
-    Audio::Result Stop()
+    Core::Result Stop()
     {
         if (stream_ == nullptr) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::InvalidState,
+            return Core::Result::Failure(
+                Core::ResultCode::InvalidState,
                 "PipeWire backend is not open");
         }
         if (!running_) {
-            return Audio::Result::Success();
+            return Core::Result::Success();
         }
 
         pw_thread_loop_lock(mainLoop_);
         const auto result = pw_stream_set_active(stream_, false);
         pw_thread_loop_unlock(mainLoop_);
         if (result < 0) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::BackendUnavailable,
+            return Core::Result::Failure(
+                Core::ResultCode::BackendUnavailable,
                 "Unable to deactivate PipeWire stream");
         }
 
         running_ = false;
-        return Audio::Result::Success();
+        return Core::Result::Success();
     }
 
     void Close() noexcept
@@ -426,27 +426,27 @@ private:
 PipeWireBackend::PipeWireBackend()
     : implementation_(std::make_unique<Implementation>())
 {
-    Utils::Log::Info("PipeWire backend created");
+    Diagnostics::Log::Info("PipeWire backend created");
 }
 
 PipeWireBackend::~PipeWireBackend() = default;
 
-Audio::Result PipeWireBackend::Open(const Audio::AudioStreamConfig& requestedConfig)
+Core::Result PipeWireBackend::Open(const Audio::AudioStreamConfig& requestedConfig)
 {
     return implementation_->Open(requestedConfig);
 }
 
-Audio::Result PipeWireBackend::Start()
+Core::Result PipeWireBackend::Start()
 {
     return implementation_->Start();
 }
 
-Audio::Result PipeWireBackend::Recover()
+Core::Result PipeWireBackend::Recover()
 {
     return implementation_->Recover();
 }
 
-Audio::Result PipeWireBackend::Stop()
+Core::Result PipeWireBackend::Stop()
 {
     return implementation_->Stop();
 }

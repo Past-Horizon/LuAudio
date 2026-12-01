@@ -33,19 +33,19 @@ private:
 
 }
 
-Audio::Result WPluginProvider::Open(
+Core::Result WPluginProvider::Open(
     const std::filesystem::path& path,
     std::unique_ptr<Providers::IPluginLibrary>& library)
 {
     HMODULE module = LoadLibraryW(path.c_str());
     if (module == nullptr) {
-        return Audio::Result::Failure(
-            Audio::ResultCode::BackendUnavailable,
+        return Core::Result::Failure(
+            Core::ResultCode::BackendUnavailable,
             "Unable to load Windows plugin library");
     }
 
     library = std::make_unique<WPluginLibrary>(module);
-    return Audio::Result::Success();
+    return Core::Result::Success();
 }
 
 }

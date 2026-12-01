@@ -19,9 +19,9 @@ public:
     explicit OggFileWriter(std::string path);
     ~OggFileWriter() override;
 
-    Result Open(const AudioFormat& format) override;
-    Result Write(const AudioBuffer& buffer) override;
-    Result Finalize() override;
+    Core::Result Open(const AudioFormat& format) override;
+    Core::Result Write(const AudioBuffer& buffer) override;
+    Core::Result Finalize() override;
     void Abort() noexcept override;
     const AudioFormat& Format() const noexcept override;
     bool IsOpen() const noexcept override;

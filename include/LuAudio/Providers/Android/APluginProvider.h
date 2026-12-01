@@ -12,7 +12,7 @@ namespace LuAudio::Providers::Android {
 class APluginProvider final : public Providers::IPluginProvider {
 public:
     /** @summary Opens an Android plugin library. */
-    Audio::Result Open(
+    Core::Result Open(
         const std::filesystem::path& path,
         std::unique_ptr<Providers::IPluginLibrary>& library) override;
 };

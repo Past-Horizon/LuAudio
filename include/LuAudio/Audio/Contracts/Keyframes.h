@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <memory>
 
-namespace LuAudio::Automation {
+namespace LuAudio::Keyframes {
 
 using TargetHandle = std::uint64_t;
 
@@ -57,9 +57,9 @@ public:
     }
 };
 
-class IAutomationTrack {
+class IKeyframesTrack {
 public:
-    virtual ~IAutomationTrack() = default;
+    virtual ~IKeyframesTrack() = default;
 
     virtual bool SetPoint(std::uint64_t frame, float value) = 0;
     virtual bool RemovePoint(std::uint64_t frame) noexcept = 0;
@@ -75,13 +75,13 @@ public:
         std::size_t capacity) const noexcept = 0;
 };
 
-class IAutomationSet {
+class IKeyframesSet {
 public:
-    virtual ~IAutomationSet() = default;
+    virtual ~IKeyframesSet() = default;
 
     virtual bool Set(
         TargetHandle target,
-        std::shared_ptr<const IAutomationTrack> track) = 0;
+        std::shared_ptr<const IKeyframesTrack> track) = 0;
     virtual bool Remove(TargetHandle target) noexcept = 0;
     virtual void Clear() noexcept = 0;
     virtual std::size_t Size() const noexcept = 0;

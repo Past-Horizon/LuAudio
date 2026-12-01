@@ -20,7 +20,7 @@ public:
      * @param destination Destination for stream metadata.
      * @returns Operation result.
      */
-    Audio::Result Open(const Audio::AudioFile& file, Audio::DecoderInfo& destination) override;
+    Core::Result Open(const Audio::AudioFile& file, Audio::DecoderInfo& destination) override;
     /**
      * @summary Decodes up to the requested number of frames as interleaved float32 samples.
      * @param destination Destination for decoded samples.
@@ -28,14 +28,14 @@ public:
      * @param framesRead Receives the number of decoded frames.
      * @returns Operation result.
      */
-    Audio::Result Read(std::vector<float>& destination, std::size_t maxFrames,
+    Core::Result Read(std::vector<float>& destination, std::size_t maxFrames,
         std::size_t& framesRead) override;
     /**
      * @summary Seeks to an absolute decoded frame.
      * @param frame Position of the next frame to decode.
      * @returns Operation result.
      */
-    Audio::Result Seek(std::uint64_t frame) override;
+    Core::Result Seek(std::uint64_t frame) override;
     /** @summary Checks whether the decoder has reached the end of its stream. */
     bool EndOfFile() const noexcept override;
 

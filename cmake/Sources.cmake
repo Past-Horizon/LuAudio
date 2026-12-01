@@ -2,14 +2,13 @@ set(LUAUDIO_CORE_SOURCES
     src/Audio/Contracts/AudioFormat.cpp
     src/Audio/Contracts/AudioStreamConfig.cpp
     src/Audio/Contracts/IAudioBackend.cpp
-    src/Audio/Contracts/Result.cpp
-    src/Audio/Rendering/OfflineRenderer.cpp
+    src/Audio/Offline/Renderer.cpp
     src/Audio/Playback/AudioMixer.cpp
     src/Audio/Playback/AudioMixerRender.cpp
     src/Audio/Playback/AudioPlayer.cpp
     src/Audio/Processing/AudioBuffer.cpp
     src/Audio/Processing/AudioEffectChain.cpp
-    src/Automation/Automation.cpp
+    src/Automation/Keyframes.cpp
     src/Audio/Sinks/OggFileWriter.cpp
     src/Audio/Sinks/WavFileWriter.cpp
     src/Audio/Sources/AudioFile.cpp
@@ -19,24 +18,25 @@ set(LUAUDIO_CORE_SOURCES
     src/Audio/Sources/OggFileReader.cpp
     src/Audio/Sources/StreamingAudioReader.cpp
     src/Audio/Sources/WavFileReader.cpp
-    src/Utils/Diagnostics/Log.cpp
+    src/Diagnostics/ErrorLatch.cpp
+    src/Core/Result.cpp
+    src/Diagnostics/Logger.cpp
     include/LuAudio/Audio/Contracts/AudioFormat.h
     include/LuAudio/Audio/Contracts/AudioStreamConfig.h
     include/LuAudio/Audio/Contracts/AudioBackendFactory.h
     include/LuAudio/Audio/Contracts/IAudioBackend.h
     include/LuAudio/Audio/Contracts/IAudioSink.h
-    include/LuAudio/Audio/Contracts/Result.h
     include/LuAudio/Audio/Playback/AudioMixer.h
     include/LuAudio/Audio/Playback/AudioPlayer.h
-    include/LuAudio/Audio/Rendering/OfflineRenderer.h
+    include/LuAudio/Audio/Offline/Renderer.h
     include/LuAudio/Audio/Processing/AudioBuffer.h
     include/LuAudio/Audio/Processing/AudioEffectChain.h
     include/LuAudio/Audio/Sinks/OggFileWriter.h
     include/LuAudio/Audio/Sinks/WavFileWriter.h
     include/LuAudio/Audio/Contracts/IAudioEffect.h
-    include/LuAudio/Audio/Contracts/Automation.h
-    include/LuAudio/Automation/AutomationTrack.h
-    include/LuAudio/Automation/AutomationSet.h
+    include/LuAudio/Audio/Contracts/Keyframes.h
+    include/LuAudio/Automation/KeyframesTrack.h
+    include/LuAudio/Automation/KeyframesSet.h
     include/LuAudio/Audio/Sources/AudioFile.h
     include/LuAudio/Audio/Sources/IByteStream.h
     include/LuAudio/Audio/Codecs/Callbacks.h
@@ -46,9 +46,11 @@ set(LUAUDIO_CORE_SOURCES
     include/LuAudio/Audio/Sources/WavFileReader.h
     include/LuAudio/Audio/Sources/IAudioReader.h
     include/LuAudio/Audio/Contracts/IAudioDecoder.h
+    include/LuAudio/Diagnostics/ErrorLatch.h
     include/LuAudio/Common.h
     include/LuAudio/LuAudio.h
-    include/LuAudio/Utils/Diagnostics/Log.h
+    include/LuAudio/Core/Result.h
+    include/LuAudio/Diagnostics/Logger.h
 )
 
 set(LUAUDIO_PLUGIN_HOST_SOURCES

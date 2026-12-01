@@ -37,10 +37,10 @@
 #include <LuAudio/Audio/Contracts/IAudioBackend.h>
 #include <LuAudio/Audio/Contracts/IAudioEffect.h>
 #include <LuAudio/Audio/Contracts/IAudioSink.h>
-#include <LuAudio/Audio/Contracts/Result.h>
+#include <LuAudio/Core/Result.h>
 #include <LuAudio/Audio/Processing/AudioBuffer.h>
 #include <LuAudio/Audio/Processing/AudioEffectChain.h>
-#include <LuAudio/Audio/Rendering/OfflineRenderer.h>
+#include <LuAudio/Audio/Offline/Renderer.h>
 #include <LuAudio/Audio/Sinks/OggFileWriter.h>
 #include <LuAudio/Audio/Sinks/WavFileWriter.h>
 #include <LuAudio/Audio/Sources/AudioFile.h>
@@ -54,7 +54,7 @@
 #include <LuAudio/Plugins/PluginManager.h>
 #include <LuAudio/Providers/Contracts/IPluginLibrary.h>
 #include <LuAudio/Providers/Contracts/IPluginProvider.h>
-#include <LuAudio/Utils/Diagnostics/Log.h>
+#include <LuAudio/Diagnostics/Logger.h>
 
 #ifdef _WIN32
 #include <LuAudio/Providers/Windows/WAudioDecoder.h>

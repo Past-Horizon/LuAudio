@@ -1,5 +1,6 @@
 #include <LuAudio/LuAudio.h>
 
+#include <bit>
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
@@ -9,6 +10,7 @@
 #include <memory>
 #include <string>
 #include <system_error>
+#include <vector>
 
 #if defined(_WIN32)
 #include <LuAudio/Providers/Windows/WAudioDecoder.h>
@@ -24,6 +26,8 @@ namespace {
 
 using LuAudio::Audio::AudioFileType;
 using LuAudio::Audio::IAudioReader;
+
+static_assert(sizeof(float) == sizeof(std::uint32_t));
 
 bool DetermineFileType(const std::filesystem::path& path, AudioFileType& type)
 {
@@ -102,9 +106,8 @@ int main(int argc, char** argv)
         std::cerr << "Usage: LuAudioGoldenDecoder <audio-file> <output.f32le>\n";
         return 2;
     }
-    const std::uint16_t endianMarker = 1;
-    if (*reinterpret_cast<const unsigned char*>(&endianMarker) != 1) {
-        return Fail("The golden decoder adapter requires a little-endian platform.");
+    if (!std::numeric_limits<float>::is_iec559) {
+        return Fail("The golden decoder adapter requires IEEE 754 float samples.");
     }
 
     const std::filesystem::path inputPath = argv[1];
@@ -151,7 +154,7 @@ int main(int argc, char** argv)
     std::uint64_t decodedFrames = 0;
     while (!reader->EndOfFile()) {
         LuAudio::Audio::AudioBuffer buffer(format, chunkFrames);
-        const LuAudio::Audio::Result readResult = reader->ReadFully(buffer);
+        const LuAudio::Core::Result readResult = reader->ReadFully(buffer);
         if (!readResult.Succeeded()) {
             output.close();
             return Fail("LuAudio read failed: " + readResult.Message());
@@ -164,8 +167,29 @@ int main(int argc, char** argv)
             break;
         }
 
-        const auto byteCount = buffer.SampleCount() * sizeof(float);
-        output.write(reinterpret_cast<const char*>(buffer.Data()),
+        if (buffer.SampleCount() >
+            std::numeric_limits<std::size_t>::max() / sizeof(float)) {
+            output.close();
+            return Fail("Decoded PCM block is too large to write.");
+        }
+        const std::size_t byteCount = buffer.SampleCount() * sizeof(float);
+        if (byteCount >
+            static_cast<std::size_t>(std::numeric_limits<std::streamsize>::max())) {
+            output.close();
+            return Fail("Decoded PCM block is too large to write.");
+        }
+
+        std::vector<unsigned char> littleEndianBytes(byteCount);
+        for (std::size_t sampleIndex = 0;
+             sampleIndex < buffer.SampleCount(); ++sampleIndex) {
+            const std::uint32_t bits = std::bit_cast<std::uint32_t>(
+                buffer.Data()[sampleIndex]);
+            for (std::size_t byteIndex = 0; byteIndex < sizeof(float); ++byteIndex) {
+                littleEndianBytes[sampleIndex * sizeof(float) + byteIndex] =
+                    static_cast<unsigned char>(bits >> (byteIndex * 8));
+            }
+        }
+        output.write(reinterpret_cast<const char*>(littleEndianBytes.data()),
             static_cast<std::streamsize>(byteCount));
         if (!output) {
             output.close();

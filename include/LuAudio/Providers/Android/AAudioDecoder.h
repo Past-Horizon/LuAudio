@@ -11,10 +11,10 @@ class AAudioDecoder final : public Audio::IAudioDecoder {
 public:
     ~AAudioDecoder() override;
 
-    Audio::Result Open(const Audio::AudioFile& file, Audio::DecoderInfo& destination) override;
-    Audio::Result Read(std::vector<float>& destination, std::size_t maxFrames,
+    Core::Result Open(const Audio::AudioFile& file, Audio::DecoderInfo& destination) override;
+    Core::Result Read(std::vector<float>& destination, std::size_t maxFrames,
         std::size_t& framesRead) override;
-    Audio::Result Seek(std::uint64_t frame) override;
+    Core::Result Seek(std::uint64_t frame) override;
     bool EndOfFile() const noexcept override;
 
 private:

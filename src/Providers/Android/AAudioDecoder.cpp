@@ -34,9 +34,9 @@ struct DecoderState {
     std::vector<float> pending;
 };
 
-Audio::Result Failure(Audio::ResultCode code, const char* message)
+Core::Result Failure(Core::ResultCode code, const char* message)
 {
-    return Audio::Result::Failure(code, message);
+    return Core::Result::Failure(code, message);
 }
 
 void Destroy(DecoderState* state)
@@ -61,13 +61,13 @@ AAudioDecoder::~AAudioDecoder()
     Destroy(static_cast<DecoderState*>(state_));
 }
 
-Audio::Result AAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderInfo& destination)
+Core::Result AAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderInfo& destination)
 {
     destination = {};
     Destroy(static_cast<DecoderState*>(state_));
     state_ = nullptr;
     if (!file.IsValid()) {
-        return Failure(Audio::ResultCode::InvalidArgument, "Audio file path is empty");
+        return Failure(Core::ResultCode::InvalidArgument, "Audio file path is empty");
     }
 
     auto* state = new DecoderState();
@@ -92,7 +92,7 @@ Audio::Result AAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderIn
         const std::string message = std::string("Unable to open audio file on Android: extractor setup failed (status=") +
             std::to_string(static_cast<int>(extractorStatus)) + ", stage=extractor setup)";
         Destroy(state);
-        return Failure(Audio::ResultCode::InvalidArgument, message.c_str());
+        return Failure(Core::ResultCode::InvalidArgument, message.c_str());
     }
 
     AMediaFormat* trackFormat = nullptr;
@@ -116,7 +116,7 @@ Audio::Result AAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderIn
         }
         const std::string message = "Audio track was not found (stage=track selection)";
         Destroy(state);
-        return Failure(Audio::ResultCode::InvalidArgument, message.c_str());
+        return Failure(Core::ResultCode::InvalidArgument, message.c_str());
     }
 
     AMediaFormat_getInt32(trackFormat, AMEDIAFORMAT_KEY_SAMPLE_RATE, &state->sampleRate);
@@ -127,7 +127,7 @@ Audio::Result AAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderIn
         AMediaFormat_delete(trackFormat);
         const std::string message = "Android audio metadata is invalid (stage=track metadata)";
         Destroy(state);
-        return Failure(Audio::ResultCode::ProcessingFailed, message.c_str());
+        return Failure(Core::ResultCode::ProcessingFailed, message.c_str());
     }
     if (durationUs > 0) {
         state->frameCount = static_cast<std::uint64_t>(durationUs) * state->sampleRate / 1000000ULL;
@@ -145,7 +145,7 @@ Audio::Result AAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderIn
         const std::string message = std::string("Unable to start Android audio decoder (status=") +
             std::to_string(static_cast<int>(startStatus)) + ", stage=codec start)";
         Destroy(state);
-        return Failure(Audio::ResultCode::BackendUnavailable, message.c_str());
+        return Failure(Core::ResultCode::BackendUnavailable, message.c_str());
     }
 
     state_ = state;
@@ -154,17 +154,17 @@ Audio::Result AAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderIn
     destination.format.sampleType = Audio::SampleType::Float32;
     destination.format.channelLayout = Audio::ChannelLayout::Interleaved;
     destination.frameCount = state->frameCount;
-    return Audio::Result::Success();
+    return Core::Result::Success();
 }
 
-Audio::Result AAudioDecoder::Read(
+Core::Result AAudioDecoder::Read(
     std::vector<float>& destination, std::size_t maxFrames, std::size_t& framesRead)
 {
     destination.clear();
     framesRead = 0;
     auto* state = static_cast<DecoderState*>(state_);
     if (state == nullptr || state->codec == nullptr) {
-        return Failure(Audio::ResultCode::InvalidState, "Android audio decoder is not open");
+        return Failure(Core::ResultCode::InvalidState, "Android audio decoder is not open");
     }
     destination.reserve(maxFrames * static_cast<std::size_t>(state->channelCount));
 
@@ -228,7 +228,7 @@ Audio::Result AAudioDecoder::Read(
             const std::size_t byteCount = static_cast<std::size_t>(info.size);
             if (offset > outputSize || byteCount > outputSize - offset) {
                 AMediaCodec_releaseOutputBuffer(state->codec, outputIndex, false);
-                return Failure(Audio::ResultCode::ProcessingFailed, "Android decoder returned an invalid output buffer");
+                return Failure(Core::ResultCode::ProcessingFailed, "Android decoder returned an invalid output buffer");
             }
             const uint8_t* samples = outputBuffer + offset;
             const std::size_t sampleCount = state->pcmEncoding == kPcmEncodingFloat
@@ -264,14 +264,14 @@ Audio::Result AAudioDecoder::Read(
         }
         AMediaCodec_releaseOutputBuffer(state->codec, outputIndex, false);
     }
-    return Audio::Result::Success();
+    return Core::Result::Success();
 }
 
-Audio::Result AAudioDecoder::Seek(std::uint64_t frame)
+Core::Result AAudioDecoder::Seek(std::uint64_t frame)
 {
     auto* state = static_cast<DecoderState*>(state_);
     if (state == nullptr || state->codec == nullptr) {
-        return Failure(Audio::ResultCode::InvalidState, "Android audio decoder is not open");
+        return Failure(Core::ResultCode::InvalidState, "Android audio decoder is not open");
     }
     const auto timestamp = static_cast<int64_t>(frame) * 1000000LL / state->sampleRate;
     AMediaExtractor_seekTo(state->extractor, timestamp, AMEDIAEXTRACTOR_SEEK_CLOSEST_SYNC);
@@ -280,7 +280,7 @@ Audio::Result AAudioDecoder::Seek(std::uint64_t frame)
     state->inputEnd = false;
     state->outputEnd = false;
     state->position = frame;
-    return Audio::Result::Success();
+    return Core::Result::Success();
 }
 
 bool AAudioDecoder::EndOfFile() const noexcept
@@ -298,18 +298,18 @@ bool AAudioDecoder::EndOfFile() const noexcept
 namespace LuAudio::Providers::Android {
 
 AAudioDecoder::~AAudioDecoder() = default;
-Audio::Result AAudioDecoder::Open(const Audio::AudioFile&, Audio::DecoderInfo&)
+Core::Result AAudioDecoder::Open(const Audio::AudioFile&, Audio::DecoderInfo&)
 {
-    return Audio::Result::Failure(Audio::ResultCode::BackendUnavailable, "Android decoder is unavailable on this platform");
+    return Core::Result::Failure(Core::ResultCode::BackendUnavailable, "Android decoder is unavailable on this platform");
 }
-Audio::Result AAudioDecoder::Read(std::vector<float>&, std::size_t, std::size_t& framesRead)
+Core::Result AAudioDecoder::Read(std::vector<float>&, std::size_t, std::size_t& framesRead)
 {
     framesRead = 0;
-    return Audio::Result::Failure(Audio::ResultCode::BackendUnavailable, "Android decoder is unavailable on this platform");
+    return Core::Result::Failure(Core::ResultCode::BackendUnavailable, "Android decoder is unavailable on this platform");
 }
-Audio::Result AAudioDecoder::Seek(std::uint64_t)
+Core::Result AAudioDecoder::Seek(std::uint64_t)
 {
-    return Audio::Result::Failure(Audio::ResultCode::BackendUnavailable, "Android decoder is unavailable on this platform");
+    return Core::Result::Failure(Core::ResultCode::BackendUnavailable, "Android decoder is unavailable on this platform");
 }
 bool AAudioDecoder::EndOfFile() const noexcept { return true; }
 

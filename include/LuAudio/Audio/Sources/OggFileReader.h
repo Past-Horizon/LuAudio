@@ -24,16 +24,16 @@ public:
      * @param file File description to decode.
      * @returns Operation result.
      */
-    Result Open(const AudioFile& file);
+    Core::Result Open(const AudioFile& file);
     /**
      * @summary Opens an Ogg stream from encoded memory.
      * @param buffer Owned encoded Ogg bytes.
      * @returns Operation result.
      */
-    Result Open(std::shared_ptr<const std::vector<std::byte>> buffer);
-    Result Read(AudioBuffer& destination) override;
-    Result Rewind() override;
-    Result Seek(std::uint64_t frame) override;
+    Core::Result Open(std::shared_ptr<const std::vector<std::byte>> buffer);
+    Core::Result Read(AudioBuffer& destination) override;
+    Core::Result Rewind() override;
+    Core::Result Seek(std::uint64_t frame) override;
     bool IsOpen() const noexcept override;
     bool EndOfFile() const noexcept override;
     std::uint64_t Position() const noexcept override;

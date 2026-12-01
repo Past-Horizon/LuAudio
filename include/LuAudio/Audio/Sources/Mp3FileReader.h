@@ -4,7 +4,7 @@
 
 #include <LuAudio/Audio/Contracts/AudioFormat.h>
 #include <LuAudio/Audio/Contracts/IAudioDecoder.h>
-#include <LuAudio/Audio/Contracts/Result.h>
+#include <LuAudio/Core/Result.h>
 #include <LuAudio/Audio/Processing/AudioBuffer.h>
 #include <LuAudio/Audio/Sources/AudioFile.h>
 #include <LuAudio/Audio/Sources/IAudioReader.h>
@@ -35,30 +35,30 @@ public:
      * @param file File description to decode.
      * @returns Operation result.
      */
-    Result Open(const AudioFile& file);
+    Core::Result Open(const AudioFile& file);
     /**
      * @summary Opens an MP3 stream from owned encoded bytes.
      * @param buffer Owned encoded audio bytes.
      * @returns Operation result.
      */
-    Result Open(std::shared_ptr<const std::vector<std::byte>> buffer);
+    Core::Result Open(std::shared_ptr<const std::vector<std::byte>> buffer);
     /**
      * @summary Reads frames into a matching destination buffer.
      * @param destination Buffer to fill.
      * @returns Operation result.
      */
-    Result Read(AudioBuffer& destination) override;
+    Core::Result Read(AudioBuffer& destination) override;
     /**
      * @summary Moves the read position to the first frame.
      * @returns Operation result.
      */
-    Result Rewind() override;
+    Core::Result Rewind() override;
     /**
      * @summary Seeks to an absolute MP3 frame.
      * @param frame Position of the next frame to read.
      * @returns Operation result.
      */
-    Result Seek(std::uint64_t frame) override;
+    Core::Result Seek(std::uint64_t frame) override;
 
     /**
      * @summary Checks whether an MP3 file is open.

@@ -2,12 +2,14 @@
 
 #include <atomic>
 #include <cstdint>
+#include <memory>
 
 #include <LuAudio/Common.h>
 
 #include <LuAudio/Audio/Contracts/IAudioBackend.h>
 #include <LuAudio/Audio/Processing/AudioEffectChain.h>
 #include <LuAudio/Audio/Sources/IAudioReader.h>
+#include <LuAudio/Diagnostics/ErrorLatch.h>
 
 namespace LuAudio::Audio {
 
@@ -33,32 +35,32 @@ public:
      * @param requestedConfig Requested output configuration.
      * @returns Operation result.
      */
-    Result Open(std::unique_ptr<IAudioReader> reader, const AudioStreamConfig& requestedConfig);
+    Core::Result Open(std::unique_ptr<IAudioReader> reader, const AudioStreamConfig& requestedConfig);
     /**
      * @summary Starts playback.
      * @returns Operation result.
      */
-    Result Start();
+    Core::Result Start();
     /**
      * @summary Reopens the backend while preserving the current source position.
      * @returns Operation result.
      */
-    Result RecoverBackend();
+    Core::Result RecoverBackend();
     /**
      * @summary Pauses backend rendering without discarding source or effect state.
      * @returns Operation result.
      */
-    Result Pause();
+    Core::Result Pause();
     /**
      * @summary Resumes backend rendering from the current source position.
      * @returns Operation result.
      */
-    Result Resume();
+    Core::Result Resume();
     /**
      * @summary Stops playback without discarding the source position.
      * @returns Operation result.
      */
-    Result Stop();
+    Core::Result Stop();
     /** @summary Stops the backend and releases the reader. */
     void Close() noexcept;
 
@@ -67,12 +69,12 @@ public:
      * @param frame Position of the next source frame to play.
      * @returns Operation result for accepting the request.
      */
-    Result Seek(std::uint64_t frame);
+    Core::Result Seek(std::uint64_t frame);
     /**
      * @summary Requests a seek to the first source frame.
      * @returns Operation result for accepting the request.
      */
-    Result Rewind();
+    Core::Result Rewind();
 
     /**
      * @summary Attaches a non-owning effect chain used during rendering.
@@ -106,6 +108,12 @@ public:
      */
     bool EndOfFile() const noexcept;
     /**
+     * @summary Gets the first error encountered while rendering.
+     * @remarks Playback renders silence after an error until the source is reopened.
+     * @returns Success when no error has occurred; otherwise the latched failure.
+     */
+    Core::Result LastError() const;
+    /**
      * @summary Checks whether a source is open for playback.
      * @returns True when the player owns an open reader.
      */
@@ -118,6 +126,7 @@ private:
 
     IAudioBackend& backend_;
     std::unique_ptr<IAudioReader> reader_;
+    std::shared_ptr<Diagnostics::ErrorLatch> renderError_;
     std::atomic<std::uint64_t> pendingSeek_{0};
     std::atomic<std::uint64_t> position_{0};
     std::atomic<std::uint64_t> requestedPosition_{0};

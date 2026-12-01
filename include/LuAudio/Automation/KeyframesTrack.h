@@ -4,19 +4,19 @@
 #include <cstdint>
 #include <memory>
 
-#include <LuAudio/Audio/Contracts/Automation.h>
+#include <LuAudio/Audio/Contracts/Keyframes.h>
 
-namespace LuAudio::Automation {
+namespace LuAudio::Keyframes {
 
-class AutomationTrack final : public IAutomationTrack {
+class KeyframesTrack final : public IKeyframesTrack {
 public:
-    explicit AutomationTrack(TrackDescription description);
-    ~AutomationTrack();
+    explicit KeyframesTrack(TrackDescription description);
+    ~KeyframesTrack();
 
-    AutomationTrack(const AutomationTrack&) = delete;
-    AutomationTrack& operator=(const AutomationTrack&) = delete;
-    AutomationTrack(AutomationTrack&&) noexcept;
-    AutomationTrack& operator=(AutomationTrack&&) noexcept;
+    KeyframesTrack(const KeyframesTrack&) = delete;
+    KeyframesTrack& operator=(const KeyframesTrack&) = delete;
+    KeyframesTrack(KeyframesTrack&&) noexcept;
+    KeyframesTrack& operator=(KeyframesTrack&&) noexcept;
 
     bool SetPoint(std::uint64_t frame, float value) override;
     bool RemovePoint(std::uint64_t frame) noexcept override;

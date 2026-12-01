@@ -9,20 +9,20 @@ PluginManager::PluginManager(Providers::IPluginProvider& provider) noexcept
 {
 }
 
-Audio::Result PluginManager::Load(
+Core::Result PluginManager::Load(
     const std::filesystem::path& path,
     std::unique_ptr<PluginHandle>& plugin)
 {
     std::unique_ptr<Providers::IPluginLibrary> library;
-    Audio::Result result = provider_.Open(path, library);
+    Core::Result result = provider_.Open(path, library);
     if (!result.Succeeded()) {
         return result;
     }
 
     void* symbol = library->Resolve(PluginDescriptorSymbol);
     if (symbol == nullptr) {
-        return Audio::Result::Failure(
-            Audio::ResultCode::InvalidArgument,
+        return Core::Result::Failure(
+            Core::ResultCode::InvalidArgument,
             "Plugin descriptor symbol is missing");
     }
 
@@ -62,13 +62,13 @@ Audio::Result PluginManager::Load(
         || !valid_parameters
         || descriptor->create == nullptr
         || descriptor->destroy == nullptr || descriptor->process == nullptr) {
-        return Audio::Result::Failure(
-            Audio::ResultCode::InvalidArgument,
+        return Core::Result::Failure(
+            Core::ResultCode::InvalidArgument,
             "Plugin descriptor is invalid");
     }
 
     plugin = std::make_unique<PluginHandle>(std::move(library), descriptor);
-    return Audio::Result::Success();
+    return Core::Result::Success();
 }
 
 }

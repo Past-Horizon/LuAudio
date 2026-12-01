@@ -29,25 +29,25 @@ void Release(T*& value)
     }
 }
 
-Audio::Result Failure(Audio::ResultCode code, const char* message)
+Core::Result Failure(Core::ResultCode code, const char* message)
 {
-    return Audio::Result::Failure(code, message);
+    return Core::Result::Failure(code, message);
 }
 
 class MediaFoundationRuntime final {
 public:
-    static Audio::Result Acquire()
+    static Core::Result Acquire()
     {
         std::lock_guard lock(Mutex());
         if (ReferenceCount() == 0) {
             const HRESULT result = MFStartup(MF_VERSION);
             if (FAILED(result)) {
-                return Failure(Audio::ResultCode::BackendUnavailable,
+                return Failure(Core::ResultCode::BackendUnavailable,
                     "Windows media framework startup failed");
             }
         }
         ++ReferenceCount();
-        return Audio::Result::Success();
+        return Core::Result::Success();
     }
 
     static void Release() noexcept
@@ -88,7 +88,7 @@ WAudioDecoder::~WAudioDecoder()
     }
 }
 
-Audio::Result WAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderInfo& destination)
+Core::Result WAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderInfo& destination)
 {
     destination = {};
     auto* previousReader = static_cast<IMFSourceReader*>(reader_);
@@ -100,10 +100,11 @@ Audio::Result WAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderIn
     open_ = false;
     position_ = 0;
     frameCount_ = 0;
+    endOfStream_ = false;
     pending_.clear();
 
     if (!file.IsValid()) {
-        return Failure(Audio::ResultCode::InvalidArgument, "Audio file path is empty");
+        return Failure(Core::ResultCode::InvalidArgument, "Audio file path is empty");
     }
     const auto runtimeResult = MediaFoundationRuntime::Acquire();
     if (!runtimeResult.Succeeded()) {
@@ -141,7 +142,7 @@ Audio::Result WAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderIn
         Release(reader);
         MediaFoundationRuntime::Release();
         open_ = false;
-        return Failure(Audio::ResultCode::ProcessingFailed, "Unable to configure Windows audio decoder");
+        return Failure(Core::ResultCode::ProcessingFailed, "Unable to configure Windows audio decoder");
     }
 
     IMFMediaType* currentType = nullptr;
@@ -159,7 +160,7 @@ Audio::Result WAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderIn
         Release(reader);
         MediaFoundationRuntime::Release();
         open_ = false;
-        return Failure(Audio::ResultCode::ProcessingFailed, "Windows decoder returned invalid audio metadata");
+        return Failure(Core::ResultCode::ProcessingFailed, "Windows decoder returned invalid audio metadata");
     }
 
     PROPVARIANT duration;
@@ -179,17 +180,17 @@ Audio::Result WAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderIn
     destination.format.sampleType = Audio::SampleType::Float32;
     destination.format.channelLayout = Audio::ChannelLayout::Interleaved;
     destination.frameCount = frameCount_;
-    return Audio::Result::Success();
+    return Core::Result::Success();
 }
 
-Audio::Result WAudioDecoder::Read(
+Core::Result WAudioDecoder::Read(
     std::vector<float>& destination, std::size_t maxFrames, std::size_t& framesRead)
 {
     framesRead = 0;
     destination.clear();
     auto* reader = static_cast<IMFSourceReader*>(reader_);
     if (!open_ || reader == nullptr) {
-        return Failure(Audio::ResultCode::InvalidState, "Windows audio decoder is not open");
+        return Failure(Core::ResultCode::InvalidState, "Windows audio decoder is not open");
     }
     destination.reserve(maxFrames * channelCount_);
     const std::size_t pendingFrames = pending_.size() / channelCount_;
@@ -206,10 +207,11 @@ Audio::Result WAudioDecoder::Read(
             MF_SOURCE_READER_FIRST_AUDIO_STREAM, 0, nullptr, &flags, nullptr, &sample);
         if (FAILED(result)) {
             Release(sample);
-            return Failure(Audio::ResultCode::ProcessingFailed, "Windows audio decoding failed");
+            return Failure(Core::ResultCode::ProcessingFailed, "Windows audio decoding failed");
         }
         if ((flags & MF_SOURCE_READERF_ENDOFSTREAM) != 0) {
             Release(sample);
+            endOfStream_ = true;
             break;
         }
         if (sample == nullptr) {
@@ -245,19 +247,20 @@ Audio::Result WAudioDecoder::Read(
         Release(buffer);
         Release(sample);
         if (FAILED(bufferResult)) {
-            return Failure(Audio::ResultCode::ProcessingFailed, "Windows audio sample conversion failed");
+            return Failure(Core::ResultCode::ProcessingFailed, "Windows audio sample conversion failed");
         }
     }
-    return Audio::Result::Success();
+    return Core::Result::Success();
 }
 
-Audio::Result WAudioDecoder::Seek(std::uint64_t frame)
+Core::Result WAudioDecoder::Seek(std::uint64_t frame)
 {
     auto* reader = static_cast<IMFSourceReader*>(reader_);
     if (!open_ || reader == nullptr) {
-        return Failure(Audio::ResultCode::InvalidState, "Windows audio decoder is not open");
+        return Failure(Core::ResultCode::InvalidState, "Windows audio decoder is not open");
     }
     pending_.clear();
+    endOfStream_ = false;
     PROPVARIANT position;
     PropVariantInit(&position);
     position.vt = VT_I8;
@@ -265,15 +268,15 @@ Audio::Result WAudioDecoder::Seek(std::uint64_t frame)
     const HRESULT result = reader->SetCurrentPosition(GUID_NULL, position);
     PropVariantClear(&position);
     if (FAILED(result)) {
-        return Failure(Audio::ResultCode::InvalidArgument, "Windows audio seek failed");
+        return Failure(Core::ResultCode::InvalidArgument, "Windows audio seek failed");
     }
     position_ = frame;
-    return Audio::Result::Success();
+    return Core::Result::Success();
 }
 
 bool WAudioDecoder::EndOfFile() const noexcept
 {
-    return open_ && frameCount_ != 0 && position_ >= frameCount_;
+    return open_ && endOfStream_;
 }
 
 }
@@ -285,18 +288,18 @@ bool WAudioDecoder::EndOfFile() const noexcept
 namespace LuAudio::Providers::Windows {
 
 WAudioDecoder::~WAudioDecoder() = default;
-Audio::Result WAudioDecoder::Open(const Audio::AudioFile&, Audio::DecoderInfo&)
+Core::Result WAudioDecoder::Open(const Audio::AudioFile&, Audio::DecoderInfo&)
 {
-    return Audio::Result::Failure(Audio::ResultCode::BackendUnavailable, "Windows decoder is unavailable on this platform");
+    return Core::Result::Failure(Core::ResultCode::BackendUnavailable, "Windows decoder is unavailable on this platform");
 }
-Audio::Result WAudioDecoder::Read(std::vector<float>&, std::size_t, std::size_t& framesRead)
+Core::Result WAudioDecoder::Read(std::vector<float>&, std::size_t, std::size_t& framesRead)
 {
     framesRead = 0;
-    return Audio::Result::Failure(Audio::ResultCode::BackendUnavailable, "Windows decoder is unavailable on this platform");
+    return Core::Result::Failure(Core::ResultCode::BackendUnavailable, "Windows decoder is unavailable on this platform");
 }
-Audio::Result WAudioDecoder::Seek(std::uint64_t)
+Core::Result WAudioDecoder::Seek(std::uint64_t)
 {
-    return Audio::Result::Failure(Audio::ResultCode::BackendUnavailable, "Windows decoder is unavailable on this platform");
+    return Core::Result::Failure(Core::ResultCode::BackendUnavailable, "Windows decoder is unavailable on this platform");
 }
 bool WAudioDecoder::EndOfFile() const noexcept { return true; }
 

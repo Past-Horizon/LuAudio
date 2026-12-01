@@ -11,27 +11,27 @@ Mp3FileReader::~Mp3FileReader()
 {
 }
 
-Result Mp3FileReader::Open(const AudioFile& file)
+Core::Result Mp3FileReader::Open(const AudioFile& file)
 {
     return reader_.Open(file, AudioFileType::Mp3);
 }
 
-Result Mp3FileReader::Open(std::shared_ptr<const std::vector<std::byte>> buffer)
+Core::Result Mp3FileReader::Open(std::shared_ptr<const std::vector<std::byte>> buffer)
 {
     return Open(AudioFile::FromMemory(std::move(buffer), AudioFileType::Mp3));
 }
 
-Result Mp3FileReader::Read(AudioBuffer& destination)
+Core::Result Mp3FileReader::Read(AudioBuffer& destination)
 {
     return reader_.Read(destination);
 }
 
-Result Mp3FileReader::Rewind()
+Core::Result Mp3FileReader::Rewind()
 {
     return reader_.Rewind();
 }
 
-Result Mp3FileReader::Seek(std::uint64_t frame)
+Core::Result Mp3FileReader::Seek(std::uint64_t frame)
 {
     return reader_.Seek(frame);
 }

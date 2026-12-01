@@ -3,7 +3,7 @@
 #include <LuAudio/Common.h>
 
 #include <LuAudio/Audio/Contracts/AudioFormat.h>
-#include <LuAudio/Audio/Contracts/Result.h>
+#include <LuAudio/Core/Result.h>
 #include <LuAudio/Audio/Processing/AudioBuffer.h>
 #include <LuAudio/Audio/Sources/AudioFile.h>
 #include <LuAudio/Audio/Sources/IAudioReader.h>
@@ -25,36 +25,36 @@ public:
      * @param file File description.
      * @returns Operation result.
      */
-    Result Open(const AudioFile& file);
+    Core::Result Open(const AudioFile& file);
     /**
      * @summary Opens a WAV file by path.
      * @param path WAV file path.
      * @returns Operation result.
      */
-    Result Open(const std::string& path);
+    Core::Result Open(const std::string& path);
     /**
      * @summary Opens WAV bytes from an owned memory buffer.
      * @param buffer Encoded WAV bytes retained for the reader lifetime.
      * @returns Operation result.
      */
-    Result Open(std::shared_ptr<const std::vector<std::byte>> buffer);
+    Core::Result Open(std::shared_ptr<const std::vector<std::byte>> buffer);
     /**
      * @summary Reads frames into a matching buffer.
      * @param destination Buffer to fill.
      * @returns Operation result.
      */
-    Result Read(AudioBuffer& destination) override;
+    Core::Result Read(AudioBuffer& destination) override;
     /**
      * @summary Moves the read position back to the first frame.
      * @returns Operation result.
      */
-    Result Rewind() override;
+    Core::Result Rewind() override;
     /**
      * @summary Seeks to an absolute WAV frame.
      * @param frame Position of the next frame to read.
      * @returns Operation result.
      */
-    Result Seek(std::uint64_t frame) override;
+    Core::Result Seek(std::uint64_t frame) override;
 
     /**
      * @summary Checks whether a file is open.

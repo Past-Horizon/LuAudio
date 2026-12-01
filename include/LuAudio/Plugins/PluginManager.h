@@ -2,7 +2,7 @@
 
 #include <LuAudio/Common.h>
 
-#include <LuAudio/Audio/Contracts/Result.h>
+#include <LuAudio/Core/Result.h>
 #include <LuAudio/Plugins/PluginHandle.h>
 #include <LuAudio/Providers/Contracts/IPluginProvider.h>
 
@@ -14,7 +14,7 @@ public:
     explicit PluginManager(Providers::IPluginProvider& provider) noexcept;
 
     /** @summary Loads a plugin library and validates its descriptor. */
-    Audio::Result Load(
+    Core::Result Load(
         const std::filesystem::path& path,
         std::unique_ptr<PluginHandle>& plugin);
 

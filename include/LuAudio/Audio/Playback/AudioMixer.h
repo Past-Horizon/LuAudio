@@ -8,11 +8,12 @@
 #include <vector>
 
 #include <LuAudio/Audio/Contracts/IAudioBackend.h>
-#include <LuAudio/Audio/Contracts/Automation.h>
-#include <LuAudio/Audio/Contracts/Result.h>
+#include <LuAudio/Audio/Contracts/Keyframes.h>
+#include <LuAudio/Core/Result.h>
 #include <LuAudio/Audio/Processing/AudioBuffer.h>
 #include <LuAudio/Audio/Processing/AudioEffectChain.h>
 #include <LuAudio/Audio/Sources/IAudioReader.h>
+#include <LuAudio/Diagnostics/ErrorLatch.h>
 
 namespace LuAudio::Audio {
 
@@ -37,11 +38,11 @@ public:
      * @param requestedConfig Requested backend configuration.
      * @returns Operation result.
      */
-    Result Open(const AudioStreamConfig& requestedConfig);
+    Core::Result Open(const AudioStreamConfig& requestedConfig);
     /** @summary Starts backend rendering. */
-    Result Start();
+    Core::Result Start();
     /** @summary Stops backend rendering. */
-    Result Stop();
+    Core::Result Stop();
     /** @summary Stops the backend and releases all sources. */
     void Close() noexcept;
 
@@ -50,34 +51,41 @@ public:
      * @param reader Reader owned by the mixer after success.
      * @param outId Receives the new source identifier.
      */
-    Result AddSource(std::unique_ptr<IAudioReader> reader, SourceId& outId);
+    Core::Result AddSource(std::unique_ptr<IAudioReader> reader, SourceId& outId);
     /** @summary Removes a source and destroys it on the control thread. */
-    Result RemoveSource(SourceId id);
+    Core::Result RemoveSource(SourceId id);
     /** @summary Requests an absolute source-frame seek. */
-    Result SeekSource(SourceId id, std::uint64_t frame);
+    Core::Result SeekSource(SourceId id, std::uint64_t frame);
     /** @summary Requests a relative source-frame seek. */
-    Result SeekSourceRelative(SourceId id, std::int64_t frameDelta);
+    Core::Result SeekSourceRelative(SourceId id, std::int64_t frameDelta);
     /** @summary Changes a source gain for future processing. */
-    Result SetSourceGain(SourceId id, float gain);
+    Core::Result SetSourceGain(SourceId id, float gain);
     /** @summary Binds an opaque control target to an engine-owned source control. */
-    Result BindControl(
-        Automation::TargetHandle target,
+    Core::Result BindControl(
+        Keyframes::TargetHandle target,
         SourceId source,
-        std::shared_ptr<Automation::IControlTarget> controlTarget);
+        std::shared_ptr<Keyframes::IControlTarget> controlTarget);
     /**
      * @summary Publishes control events for consumption by future render blocks.
      * @remarks Control-thread only; calls from the active render callback are rejected.
      */
-    Result SubmitControls(const Automation::ControlBlock& block);
+    Core::Result SubmitControls(const Keyframes::ControlBlock& block);
     /** @summary Pauses or resumes a source for future processing. */
-    Result SetSourcePaused(SourceId id, bool paused);
+    Core::Result SetSourcePaused(SourceId id, bool paused);
     /** @summary Checks whether a source has reached EOF. */
     bool IsSourceFinished(SourceId id) const;
+    /**
+     * @summary Gets the first rendering error for a source.
+     * @remarks A failed source is muted; other mixer sources continue rendering.
+     * @param id Source identifier.
+     * @returns Success when the source has no error; otherwise the latched failure.
+     */
+    Core::Result SourceError(SourceId id) const;
     /** @summary Gets the last applied source frame, including successful seeks while paused. */
     std::uint64_t SourcePosition(SourceId id) const noexcept;
 
     /** @summary Publishes an immutable effect-chain snapshot for a source. */
-    Result SetSourceEffects(SourceId id, std::shared_ptr<const AudioEffectChain> chain);
+    Core::Result SetSourceEffects(SourceId id, std::shared_ptr<const AudioEffectChain> chain);
     /** @summary Publishes an immutable master-bus effect-chain snapshot. */
     void SetMasterEffectChain(std::shared_ptr<const AudioEffectChain> chain) noexcept;
 
@@ -93,7 +101,7 @@ private:
         std::shared_ptr<const AudioEffectChain> effects;
         struct ControlEvent {
             std::uint32_t frameOffset = 0;
-            std::shared_ptr<Automation::IControlTarget> target;
+            std::shared_ptr<Keyframes::IControlTarget> target;
             float value = 0.0F;
         };
         std::shared_ptr<const std::vector<ControlEvent>> controls;
@@ -102,6 +110,7 @@ private:
         bool seekPending = false;
         std::uint64_t pendingSeekFrame = 0;
         std::atomic<std::uint64_t> renderedPosition = 0;
+        std::shared_ptr<Diagnostics::ErrorLatch> renderError;
     };
 
     void Render(AudioBuffer& masterBuffer) noexcept;
@@ -116,9 +125,9 @@ private:
     SourceId nextId_ = 0;
     struct ControlBinding {
         SourceId source = 0;
-        std::shared_ptr<Automation::IControlTarget> target;
+        std::shared_ptr<Keyframes::IControlTarget> target;
     };
-    std::unordered_map<Automation::TargetHandle, ControlBinding> controlBindings_;
+    std::unordered_map<Keyframes::TargetHandle, ControlBinding> controlBindings_;
     static thread_local AudioMixer* activeRenderMixer_;
     AudioStreamConfig masterConfig_;
     std::shared_ptr<const AudioEffectChain> masterEffects_;

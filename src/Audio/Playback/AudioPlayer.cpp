@@ -14,10 +14,13 @@ bool FormatsMatch(const AudioFormat& left, const AudioFormat& right)
         left.channelLayout == right.channelLayout;
 }
 
+const Core::Result kEffectProcessingFailure =
+    Core::Result::Failure(Core::ResultCode::ProcessingFailed, "Audio player effect processing failed");
+
 }
 
 AudioPlayer::AudioPlayer(IAudioBackend& backend)
-    : backend_(backend)
+    : backend_(backend), renderError_(std::make_shared<Diagnostics::ErrorLatch>())
 {
 }
 
@@ -26,19 +29,19 @@ AudioPlayer::~AudioPlayer()
     Close();
 }
 
-Result AudioPlayer::Open(std::unique_ptr<IAudioReader> reader, const AudioStreamConfig& requestedConfig)
+Core::Result AudioPlayer::Open(std::unique_ptr<IAudioReader> reader, const AudioStreamConfig& requestedConfig)
 {
     if (open_) {
-        return Result::Failure(ResultCode::InvalidState, "Audio player is already open");
+        return Core::Result::Failure(Core::ResultCode::InvalidState, "Audio player is already open");
     }
     if (!reader || !reader->IsOpen()) {
-        return Result::Failure(ResultCode::InvalidArgument, "Audio player requires an open reader");
+        return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Audio player requires an open reader");
     }
     if (!reader->CanSeek()) {
-        return Result::Failure(ResultCode::InvalidArgument, "Audio player requires a seekable reader");
+        return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Audio player requires a seekable reader");
     }
     if (!requestedConfig.IsValid() || !FormatsMatch(reader->Format(), requestedConfig.format)) {
-        return Result::Failure(ResultCode::InvalidArgument, "Reader and backend formats do not match");
+        return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Reader and backend formats do not match");
     }
 
     const auto result = backend_.Open(requestedConfig);
@@ -47,10 +50,11 @@ Result AudioPlayer::Open(std::unique_ptr<IAudioReader> reader, const AudioStream
     }
     if (!FormatsMatch(reader->Format(), backend_.ActualConfig().format)) {
         backend_.Close();
-        return Result::Failure(ResultCode::BackendUnavailable, "Backend format does not match reader format");
+        return Core::Result::Failure(Core::ResultCode::BackendUnavailable, "Backend format does not match reader format");
     }
 
     reader_ = std::move(reader);
+    renderError_->Clear();
     position_.store(reader_->Position(), std::memory_order_release);
     requestedPosition_.store(reader_->Position(), std::memory_order_release);
     pendingSeek_.store(0, std::memory_order_relaxed);
@@ -58,13 +62,17 @@ Result AudioPlayer::Open(std::unique_ptr<IAudioReader> reader, const AudioStream
     endOfFile_.store(reader_->EndOfFile(), std::memory_order_release);
     backend_.SetCallback([this](AudioBuffer& buffer) { Render(buffer); });
     open_ = true;
-    return Result::Success();
+    return Core::Result::Success();
 }
 
-Result AudioPlayer::Start()
+Core::Result AudioPlayer::Start()
 {
     if (!open_) {
-        return Result::Failure(ResultCode::InvalidState, "Audio player is not open");
+        return Core::Result::Failure(Core::ResultCode::InvalidState, "Audio player is not open");
+    }
+    const Core::Result renderError = LastError();
+    if (!renderError.Succeeded()) {
+        return renderError;
     }
     const auto result = backend_.Start();
     if (result.Succeeded()) {
@@ -78,10 +86,14 @@ Result AudioPlayer::Start()
     return backend_.Start();
 }
 
-Result AudioPlayer::RecoverBackend()
+Core::Result AudioPlayer::RecoverBackend()
 {
     if (!open_ || !reader_) {
-        return Result::Failure(ResultCode::InvalidState, "Audio player is not open");
+        return Core::Result::Failure(Core::ResultCode::InvalidState, "Audio player is not open");
+    }
+    const Core::Result renderError = LastError();
+    if (!renderError.Succeeded()) {
+        return renderError;
     }
 
     const auto result = backend_.Recover();
@@ -89,20 +101,20 @@ Result AudioPlayer::RecoverBackend()
         return result;
     }
     if (!FormatsMatch(reader_->Format(), backend_.ActualConfig().format)) {
-        return Result::Failure(ResultCode::BackendUnavailable, "Recovered backend format does not match reader");
+        return Core::Result::Failure(Core::ResultCode::BackendUnavailable, "Recovered backend format does not match reader");
     }
 
     backend_.SetCallback([this](AudioBuffer& buffer) { Render(buffer); });
-    return Result::Success();
+    return Core::Result::Success();
 }
 
-Result AudioPlayer::Pause()
+Core::Result AudioPlayer::Pause()
 {
     if (!open_) {
-        return Result::Failure(ResultCode::InvalidState, "Audio player is not open");
+        return Core::Result::Failure(Core::ResultCode::InvalidState, "Audio player is not open");
     }
     if (paused_) {
-        return Result::Success();
+        return Core::Result::Success();
     }
 
     const auto result = backend_.Stop();
@@ -112,13 +124,13 @@ Result AudioPlayer::Pause()
     return result;
 }
 
-Result AudioPlayer::Resume()
+Core::Result AudioPlayer::Resume()
 {
     if (!open_) {
-        return Result::Failure(ResultCode::InvalidState, "Audio player is not open");
+        return Core::Result::Failure(Core::ResultCode::InvalidState, "Audio player is not open");
     }
     if (!paused_) {
-        return Result::Success();
+        return Core::Result::Success();
     }
 
     const auto result = Start();
@@ -128,10 +140,10 @@ Result AudioPlayer::Resume()
     return result;
 }
 
-Result AudioPlayer::Stop()
+Core::Result AudioPlayer::Stop()
 {
     if (!open_) {
-        return Result::Failure(ResultCode::InvalidState, "Audio player is not open");
+        return Core::Result::Failure(Core::ResultCode::InvalidState, "Audio player is not open");
     }
     return backend_.Stop();
 }
@@ -151,22 +163,26 @@ void AudioPlayer::Close() noexcept
     open_ = false;
 }
 
-Result AudioPlayer::Seek(std::uint64_t frame)
+Core::Result AudioPlayer::Seek(std::uint64_t frame)
 {
     if (!open_) {
-        return Result::Failure(ResultCode::InvalidState, "Audio player is not open");
+        return Core::Result::Failure(Core::ResultCode::InvalidState, "Audio player is not open");
+    }
+    const Core::Result renderError = LastError();
+    if (!renderError.Succeeded()) {
+        return renderError;
     }
     if (frame > reader_->FrameCount()) {
-        return Result::Failure(ResultCode::InvalidArgument, "Audio seek position is outside the source");
+        return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Audio seek position is outside the source");
     }
 
     pendingSeek_.store(frame, std::memory_order_relaxed);
     requestedPosition_.store(frame, std::memory_order_release);
     seekPending_.store(true, std::memory_order_release);
-    return Result::Success();
+    return Core::Result::Success();
 }
 
-Result AudioPlayer::Rewind()
+Core::Result AudioPlayer::Rewind()
 {
     return Seek(0);
 }
@@ -202,6 +218,11 @@ bool AudioPlayer::EndOfFile() const noexcept
     return endOfFile_.load(std::memory_order_acquire);
 }
 
+Core::Result AudioPlayer::LastError() const
+{
+    return renderError_->Get();
+}
+
 bool AudioPlayer::IsOpen() const noexcept
 {
     return open_;
@@ -214,6 +235,10 @@ bool AudioPlayer::IsPaused() const noexcept
 
 void AudioPlayer::Render(AudioBuffer& buffer) noexcept
 {
+    if (renderError_->HasError()) {
+        buffer.Clear();
+        return;
+    }
     if (!reader_) {
         buffer.Clear();
         return;
@@ -222,6 +247,7 @@ void AudioPlayer::Render(AudioBuffer& buffer) noexcept
     if (seekPending_.exchange(false, std::memory_order_acq_rel)) {
         const auto result = reader_->Seek(pendingSeek_.load(std::memory_order_acquire));
         if (!result.Succeeded()) {
+            renderError_->Latch(result);
             buffer.Clear();
             return;
         }
@@ -231,10 +257,12 @@ void AudioPlayer::Render(AudioBuffer& buffer) noexcept
 
     const auto result = reader_->Read(buffer);
     if (!result.Succeeded()) {
+        renderError_->Latch(result);
         buffer.Clear();
         return;
     }
     if (effectChain_ != nullptr && !effectChain_->Process(buffer)) {
+        renderError_->Latch(kEffectProcessingFailure);
         buffer.Clear();
         return;
     }

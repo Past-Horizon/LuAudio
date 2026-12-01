@@ -2,7 +2,7 @@
 
 #include <LuAudio/Common.h>
 
-namespace LuAudio::Utils {
+namespace LuAudio::Diagnostics {
 
 /**
  * @summary Sets how much diagnostic output is written.

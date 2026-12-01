@@ -3,7 +3,7 @@
 #include <LuAudio/Common.h>
 
 #include <LuAudio/Audio/Contracts/AudioStreamConfig.h>
-#include <LuAudio/Audio/Contracts/Result.h>
+#include <LuAudio/Core/Result.h>
 #include <LuAudio/Audio/Processing/AudioBuffer.h>
 
 namespace LuAudio::Audio {
@@ -27,25 +27,25 @@ public:
      * @param requestedConfig Requested stream settings.
      * @returns Operation result.
      */
-    virtual Result Open(const AudioStreamConfig& requestedConfig) = 0;
+    virtual Core::Result Open(const AudioStreamConfig& requestedConfig) = 0;
     /**
      * @summary Starts audio rendering.
      * @returns Operation result.
      */
-    virtual Result Start() = 0;
+    virtual Core::Result Start() = 0;
     /**
      * @summary Reopens a failed or invalidated stream using its last configuration.
      * @returns Operation result.
      */
-    virtual Result Recover()
+    virtual Core::Result Recover()
     {
-        return Result::Failure(ResultCode::BackendUnavailable, "Backend recovery is not supported");
+        return Core::Result::Failure(Core::ResultCode::BackendUnavailable, "Backend recovery is not supported");
     }
     /**
      * @summary Stops audio rendering.
      * @returns Operation result.
      */
-    virtual Result Stop() = 0;
+    virtual Core::Result Stop() = 0;
     /** @summary Closes the stream. */
     virtual void Close() noexcept = 0;
     /**

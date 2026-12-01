@@ -6,7 +6,7 @@
 #include <thread>
 
 #include <LuAudio/Audio/Contracts/AudioFormat.h>
-#include <LuAudio/Audio/Contracts/Result.h>
+#include <LuAudio/Core/Result.h>
 #include <LuAudio/Audio/Processing/AudioBuffer.h>
 
 namespace LuAudio::Audio {
@@ -26,29 +26,33 @@ public:
      * @param destination Buffer to fill.
      * @returns Operation result.
      */
-    virtual Result Read(AudioBuffer& destination) = 0;
+    virtual Core::Result Read(AudioBuffer& destination) = 0;
 
     /**
      * @summary Reads a complete offline block, waiting through temporary underflow.
+     *
+     * If a read fails after some frames were copied, destination is resized to
+     * contain those frames before the failure is returned.
      * @param destination Buffer to fill.
      * @returns Operation result.
      */
-    Result ReadFully(AudioBuffer& destination)
+    Core::Result ReadFully(AudioBuffer& destination)
     {
         const std::size_t requestedFrames = destination.FrameCount();
         std::size_t framesRead = 0;
         while (framesRead < requestedFrames && !EndOfFile()) {
             AudioBuffer chunk(destination.Format(), requestedFrames - framesRead);
             const std::uint64_t positionBefore = Position();
-            const Result result = Read(chunk);
+            const Core::Result result = Read(chunk);
             if (!result.Succeeded()) {
+                destination.Resize(framesRead);
                 return result;
             }
 
             const std::uint64_t advanced = Position() - positionBefore;
             if (advanced > chunk.FrameCount()) {
-                return Result::Failure(
-                    ResultCode::ProcessingFailed,
+                return Core::Result::Failure(
+                    Core::ResultCode::ProcessingFailed,
                     "Audio reader advanced beyond its requested block");
             }
             if (advanced == 0) {
@@ -65,7 +69,7 @@ public:
             framesRead += static_cast<std::size_t>(advanced);
         }
         destination.Resize(framesRead);
-        return Result::Success();
+        return Core::Result::Success();
     }
 
     /**
@@ -73,13 +77,13 @@ public:
      * @param frame Position of the next frame to read.
      * @returns Operation result.
      */
-    virtual Result Seek(std::uint64_t frame) = 0;
+    virtual Core::Result Seek(std::uint64_t frame) = 0;
 
     /**
      * @summary Moves the read position to the first frame.
      * @returns Operation result.
      */
-    virtual Result Rewind() = 0;
+    virtual Core::Result Rewind() = 0;
 
     /**
      * @summary Gets the next frame that will be returned by Read.

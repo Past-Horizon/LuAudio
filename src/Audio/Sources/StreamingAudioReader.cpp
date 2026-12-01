@@ -2,6 +2,7 @@
 #include <LuAudio/Audio/Sources/StreamingAudioReader.h>
 
 #include <algorithm>
+#include <chrono>
 
 namespace LuAudio::Audio {
 namespace {
@@ -21,7 +22,7 @@ StreamingAudioReader::~StreamingAudioReader()
     StopWorker();
 }
 
-Result StreamingAudioReader::Open(const AudioFile& file, AudioFileType expectedType)
+Core::Result StreamingAudioReader::Open(const AudioFile& file, AudioFileType expectedType)
 {
     StopWorker();
     {
@@ -34,26 +35,27 @@ Result StreamingAudioReader::Open(const AudioFile& file, AudioFileType expectedT
         seekPending_ = false;
         seekGeneration_ = 0;
         decoderEnd_ = false;
+        decoderError_.reset();
     }
 
     if (!decoder_) {
-        return Result::Failure(ResultCode::InvalidState, "Audio decoder is not available");
+        return Core::Result::Failure(Core::ResultCode::InvalidState, "Audio decoder is not available");
     }
     if (!file.IsValid()) {
-        return Result::Failure(ResultCode::InvalidArgument, "Audio file path is empty");
+        return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Audio file path is empty");
     }
     if (file.Type() != expectedType) {
-        return Result::Failure(ResultCode::InvalidArgument, "Audio file type is not supported");
+        return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Audio file type is not supported");
     }
 
     DecoderInfo info;
-    const Result result = decoder_->Open(file, info);
+    const Core::Result result = decoder_->Open(file, info);
     if (!result.Succeeded()) {
         return result;
     }
     if (!info.format.IsValid() || info.format.sampleType != SampleType::Float32 ||
         info.format.channelLayout != ChannelLayout::Interleaved || info.format.channelCount == 0) {
-        return Result::Failure(ResultCode::ProcessingFailed,
+        return Core::Result::Failure(Core::ResultCode::ProcessingFailed,
             "Decoder returned invalid stream metadata");
     }
 
@@ -66,7 +68,7 @@ Result StreamingAudioReader::Open(const AudioFile& file, AudioFileType expectedT
         open_ = true;
     }
     worker_ = std::thread(&StreamingAudioReader::DecodeWorker, this);
-    return Result::Success();
+    return Core::Result::Success();
 }
 
 void StreamingAudioReader::StopWorker() noexcept
@@ -88,7 +90,7 @@ void StreamingAudioReader::DecodeWorker()
             std::unique_lock lock(mutex_);
             condition_.wait(lock, [this] {
                 return stopRequested_.load(std::memory_order_acquire) ||
-                    seekPending_ || (!decoderEnd_ &&
+                    seekPending_ || (!decoderEnd_ && !decoderError_ &&
                         bufferedSamples_.size() <
                             kDecodeChunkFrames * kBufferedChunks * format_.channelCount);
             });
@@ -105,23 +107,47 @@ void StreamingAudioReader::DecodeWorker()
             decodeGeneration = seekGeneration_;
         }
 
-        if (performSeek && !decoder_->Seek(seekFrame).Succeeded()) {
-            std::lock_guard lock(mutex_);
-            if (decodeGeneration == seekGeneration_) {
-                decoderEnd_ = true;
+        if (performSeek) {
+            const Core::Result seekResult = decoder_->Seek(seekFrame);
+            if (!seekResult.Succeeded()) {
+                std::lock_guard lock(mutex_);
+                if (decodeGeneration == seekGeneration_) {
+                    decoderError_ = seekResult;
+                    decoderEnd_ = false;
+                }
+                condition_.notify_all();
+                continue;
             }
-            condition_.notify_all();
-            continue;
         }
 
         std::vector<float> decoded;
         std::size_t framesRead = 0;
-        if (!decoder_->Read(decoded, kDecodeChunkFrames, framesRead).Succeeded() || framesRead == 0) {
+        const Core::Result readResult = decoder_->Read(decoded, kDecodeChunkFrames, framesRead);
+        const bool decoderAtEnd = decoder_->EndOfFile();
+        if (!readResult.Succeeded()) {
             std::lock_guard lock(mutex_);
             if (decodeGeneration == seekGeneration_) {
-                decoderEnd_ = true;
+                decoderError_ = readResult;
+                decoderEnd_ = false;
             }
             condition_.notify_all();
+            continue;
+        }
+        if (framesRead == 0) {
+            if (decoderAtEnd) {
+                std::lock_guard lock(mutex_);
+                if (decodeGeneration == seekGeneration_) {
+                    decoderEnd_ = true;
+                }
+                condition_.notify_all();
+                continue;
+            }
+
+            std::unique_lock lock(mutex_);
+            condition_.wait_for(lock, std::chrono::milliseconds(1), [this, decodeGeneration] {
+                return stopRequested_.load(std::memory_order_acquire) || seekPending_ ||
+                    decodeGeneration != seekGeneration_;
+            });
             continue;
         }
         {
@@ -131,23 +157,28 @@ void StreamingAudioReader::DecodeWorker()
                 continue;
             }
             bufferedSamples_.insert(bufferedSamples_.end(), decoded.begin(), decoded.end());
+            decoderEnd_ = decoderAtEnd;
         }
         condition_.notify_all();
     }
 }
 
-Result StreamingAudioReader::Read(AudioBuffer& destination)
+Core::Result StreamingAudioReader::Read(AudioBuffer& destination)
 {
     std::lock_guard lock(mutex_);
     if (!open_) {
-        return Result::Failure(ResultCode::InvalidState, "Audio file is not open");
+        return Core::Result::Failure(Core::ResultCode::InvalidState, "Audio file is not open");
     }
     if (destination.Format().sampleRate != format_.sampleRate ||
         destination.Format().channelCount != format_.channelCount ||
         destination.Format().sampleType != format_.sampleType ||
         destination.Format().channelLayout != format_.channelLayout) {
-        return Result::Failure(ResultCode::InvalidArgument,
+        return Core::Result::Failure(Core::ResultCode::InvalidArgument,
             "Audio buffer format does not match source format");
+    }
+
+    if (bufferedSamples_.empty() && decoderError_) {
+        return *decoderError_;
     }
 
     const std::size_t availableFrames = bufferedSamples_.size() / format_.channelCount;
@@ -163,22 +194,22 @@ Result StreamingAudioReader::Read(AudioBuffer& destination)
     }
     readFrame_ += framesToCopy;
     condition_.notify_all();
-    return Result::Success();
+    return Core::Result::Success();
 }
 
-Result StreamingAudioReader::Rewind()
+Core::Result StreamingAudioReader::Rewind()
 {
     return Seek(0);
 }
 
-Result StreamingAudioReader::Seek(std::uint64_t frame)
+Core::Result StreamingAudioReader::Seek(std::uint64_t frame)
 {
     std::lock_guard lock(mutex_);
     if (!open_) {
-        return Result::Failure(ResultCode::InvalidState, "Audio file is not open");
+        return Core::Result::Failure(Core::ResultCode::InvalidState, "Audio file is not open");
     }
     if (frameCount_ != 0 && frame > frameCount_) {
-        return Result::Failure(ResultCode::InvalidArgument,
+        return Core::Result::Failure(Core::ResultCode::InvalidArgument,
             "Audio seek position is outside the file");
     }
     pendingSeek_ = frame;
@@ -187,8 +218,9 @@ Result StreamingAudioReader::Seek(std::uint64_t frame)
     readFrame_ = frame;
     bufferedSamples_.clear();
     decoderEnd_ = false;
+    decoderError_.reset();
     condition_.notify_all();
-    return Result::Success();
+    return Core::Result::Success();
 }
 
 bool StreamingAudioReader::IsOpen() const noexcept

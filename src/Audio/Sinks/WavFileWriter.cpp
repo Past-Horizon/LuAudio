@@ -22,9 +22,9 @@ void WriteUInt32(char* destination, std::uint32_t value)
     destination[3] = static_cast<char>((value >> 24) & 0xFFU);
 }
 
-Result InvalidFormat(const char* message)
+Core::Result InvalidFormat(const char* message)
 {
-    return Result::Failure(ResultCode::InvalidArgument, message);
+    return Core::Result::Failure(Core::ResultCode::InvalidArgument, message);
 }
 
 }
@@ -39,7 +39,7 @@ WavFileWriter::~WavFileWriter()
     Abort();
 }
 
-Result WavFileWriter::Open(const AudioFormat& format)
+Core::Result WavFileWriter::Open(const AudioFormat& format)
 {
     Abort();
     if (path_.empty()) {
@@ -61,24 +61,24 @@ Result WavFileWriter::Open(const AudioFormat& format)
 
     file_.open(path_, std::ios::binary | std::ios::trunc | std::ios::out);
     if (!file_) {
-        return Result::Failure(ResultCode::ProcessingFailed, "Unable to open WAV output file");
+        return Core::Result::Failure(Core::ResultCode::ProcessingFailed, "Unable to open WAV output file");
     }
 
     format_ = format;
     dataBytes_ = 0;
     finalized_ = false;
     open_ = true;
-    const Result headerResult = WriteHeader();
+    const Core::Result headerResult = WriteHeader();
     if (!headerResult.Succeeded()) {
         Abort();
     }
     return headerResult;
 }
 
-Result WavFileWriter::Write(const AudioBuffer& buffer)
+Core::Result WavFileWriter::Write(const AudioBuffer& buffer)
 {
     if (!open_ || finalized_) {
-        return Result::Failure(ResultCode::InvalidState, "WAV output is not open");
+        return Core::Result::Failure(Core::ResultCode::InvalidState, "WAV output is not open");
     }
     if (buffer.Format().sampleRate != format_.sampleRate ||
         buffer.Format().channelCount != format_.channelCount ||
@@ -89,7 +89,7 @@ Result WavFileWriter::Write(const AudioBuffer& buffer)
 
     const std::uint64_t byteCount = static_cast<std::uint64_t>(buffer.SampleCount()) * sizeof(float);
     if (byteCount > std::numeric_limits<std::uint32_t>::max() - dataBytes_) {
-        return Result::Failure(ResultCode::ProcessingFailed, "WAV output is too large");
+        return Core::Result::Failure(Core::ResultCode::ProcessingFailed, "WAV output is too large");
     }
 
     for (std::size_t index = 0; index < buffer.SampleCount(); ++index) {
@@ -101,20 +101,20 @@ Result WavFileWriter::Write(const AudioBuffer& buffer)
         file_.write(bytes, sizeof(bytes));
     }
     if (!file_) {
-        return Result::Failure(ResultCode::ProcessingFailed, "Unable to write WAV samples");
+        return Core::Result::Failure(Core::ResultCode::ProcessingFailed, "Unable to write WAV samples");
     }
 
     dataBytes_ += byteCount;
-    return Result::Success();
+    return Core::Result::Success();
 }
 
-Result WavFileWriter::Finalize()
+Core::Result WavFileWriter::Finalize()
 {
     if (!open_ || finalized_) {
-        return Result::Failure(ResultCode::InvalidState, "WAV output is not open");
+        return Core::Result::Failure(Core::ResultCode::InvalidState, "WAV output is not open");
     }
 
-    const Result patchResult = PatchHeader();
+    const Core::Result patchResult = PatchHeader();
     if (!patchResult.Succeeded()) {
         return patchResult;
     }
@@ -122,7 +122,7 @@ Result WavFileWriter::Finalize()
     file_.close();
     open_ = false;
     finalized_ = true;
-    return Result::Success();
+    return Core::Result::Success();
 }
 
 void WavFileWriter::Abort() noexcept
@@ -148,7 +148,7 @@ bool WavFileWriter::IsOpen() const noexcept
     return open_ && !finalized_;
 }
 
-Result WavFileWriter::WriteHeader()
+Core::Result WavFileWriter::WriteHeader()
 {
     char header[44] = {};
     std::memcpy(header, "RIFF", 4);
@@ -167,15 +167,15 @@ Result WavFileWriter::WriteHeader()
 
     file_.write(header, sizeof(header));
     if (!file_) {
-        return Result::Failure(ResultCode::ProcessingFailed, "Unable to write WAV header");
+        return Core::Result::Failure(Core::ResultCode::ProcessingFailed, "Unable to write WAV header");
     }
-    return Result::Success();
+    return Core::Result::Success();
 }
 
-Result WavFileWriter::PatchHeader()
+Core::Result WavFileWriter::PatchHeader()
 {
     if (dataBytes_ > std::numeric_limits<std::uint32_t>::max() - 36U) {
-        return Result::Failure(ResultCode::ProcessingFailed, "WAV output is too large");
+        return Core::Result::Failure(Core::ResultCode::ProcessingFailed, "WAV output is too large");
     }
 
     char value[4];
@@ -187,9 +187,9 @@ Result WavFileWriter::PatchHeader()
     file_.write(value, sizeof(value));
     file_.flush();
     if (!file_) {
-        return Result::Failure(ResultCode::ProcessingFailed, "Unable to finalize WAV header");
+        return Core::Result::Failure(Core::ResultCode::ProcessingFailed, "Unable to finalize WAV header");
     }
-    return Result::Success();
+    return Core::Result::Success();
 }
 
 }

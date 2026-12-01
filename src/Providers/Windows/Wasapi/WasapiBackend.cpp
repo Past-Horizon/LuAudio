@@ -1,50 +1,50 @@
 #include <utility>
 
 #include <LuAudio/Providers/Windows/Wasapi/WasapiBackend.h>
-#include <LuAudio/Utils/Diagnostics/Log.h>
+#include <LuAudio/Diagnostics/Logger.h>
 
 namespace LuAudio::Providers::Windows::Wasapi {
 
 WasapiBackend::WasapiBackend()
     : device_(std::make_unique<WasapiDevice>())
 {
-    Utils::Log::Info("WASAPI backend created");
+    Diagnostics::Log::Info("WASAPI backend created");
 }
 
 WasapiBackend::~WasapiBackend() = default;
 
-Audio::Result WasapiBackend::Open(const Audio::AudioStreamConfig& requestedConfig)
+Core::Result WasapiBackend::Open(const Audio::AudioStreamConfig& requestedConfig)
 {
-    Utils::Log::Debug("Opening WASAPI backend");
+    Diagnostics::Log::Debug("Opening WASAPI backend");
     return device_->Open(requestedConfig);
 }
 
-Audio::Result WasapiBackend::Start()
+Core::Result WasapiBackend::Start()
 {
-    Utils::Log::Info("Starting WASAPI backend");
+    Diagnostics::Log::Info("Starting WASAPI backend");
     return device_->Start(callback_);
 }
 
-Audio::Result WasapiBackend::Recover()
+Core::Result WasapiBackend::Recover()
 {
     return device_->Recover();
 }
 
-Audio::Result WasapiBackend::Stop()
+Core::Result WasapiBackend::Stop()
 {
-    Utils::Log::Debug("Stopping WASAPI backend");
+    Diagnostics::Log::Debug("Stopping WASAPI backend");
     return device_->Stop();
 }
 
 void WasapiBackend::Close() noexcept
 {
-    Utils::Log::Info("Closing WASAPI backend");
+    Diagnostics::Log::Info("Closing WASAPI backend");
     device_->Close();
 }
 
 void WasapiBackend::SetCallback(Audio::AudioCallback callback)
 {
-    Utils::Log::Trace("WASAPI audio callback updated");
+    Diagnostics::Log::Trace("WASAPI audio callback updated");
     callback_ = std::move(callback);
 }
 

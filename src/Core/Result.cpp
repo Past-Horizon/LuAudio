@@ -1,8 +1,8 @@
 #include <utility>
 
-#include <LuAudio/Audio/Contracts/Result.h>
+#include <LuAudio/Core/Result.h>
 
-namespace LuAudio::Audio {
+namespace LuAudio::Core {
 
 Result Result::Success()
 {

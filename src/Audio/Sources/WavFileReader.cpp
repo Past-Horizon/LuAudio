@@ -24,9 +24,9 @@ std::uint32_t ReadUInt32(const std::uint8_t* bytes)
 		static_cast<std::uint32_t>(bytes[3] << 24);
 }
 
-Result InvalidFile(const char* message)
+Core::Result InvalidFile(const char* message)
 {
-	return Result::Failure(ResultCode::InvalidArgument, message);
+	return Core::Result::Failure(Core::ResultCode::InvalidArgument, message);
 }
 
 class WavDecoder final : public IAudioDecoder {
@@ -36,7 +36,7 @@ public:
 		Close();
 	}
 
-	Result Open(const AudioFile& file, DecoderInfo& destination) override
+	Core::Result Open(const AudioFile& file, DecoderInfo& destination) override
 	{
 		Close();
 		if (!file.IsValid() || file.Type() != AudioFileType::Wav) {
@@ -154,27 +154,27 @@ public:
 		open_ = true;
 		destination.format = format_;
 		destination.frameCount = FrameCount();
-		return Result::Success();
+		return Core::Result::Success();
 	}
 
-	Result Read(std::vector<float>& destination, std::size_t maxFrames,
+	Core::Result Read(std::vector<float>& destination, std::size_t maxFrames,
 		std::size_t& framesRead) override
 	{
 		framesRead = 0;
 		if (!open_) {
-			return Result::Failure(ResultCode::InvalidState, "WAV decoder is not open");
+			return Core::Result::Failure(Core::ResultCode::InvalidState, "WAV decoder is not open");
 		}
 		const std::size_t frames = static_cast<std::size_t>(std::min<std::uint64_t>(
 			FrameCount() - position_, maxFrames));
 		if (frames > std::numeric_limits<std::size_t>::max() / blockAlignment_) {
-			return Result::Failure(ResultCode::ProcessingFailed, "WAV read size is too large");
+			return Core::Result::Failure(Core::ResultCode::ProcessingFailed, "WAV read size is too large");
 		}
 
 		const std::size_t byteCount = frames * blockAlignment_;
 		std::vector<std::uint8_t> bytes(byteCount);
 		if (byteCount != 0 && !ReadBytes(dataOffset_ + position_ * blockAlignment_,
 			bytes.data(), byteCount)) {
-			return Result::Failure(ResultCode::ProcessingFailed, "Unable to read WAV samples");
+			return Core::Result::Failure(Core::ResultCode::ProcessingFailed, "Unable to read WAV samples");
 		}
 
 		const std::size_t sampleCount = frames * format_.channelCount;
@@ -206,16 +206,16 @@ public:
 
 		position_ += frames;
 		framesRead = frames;
-		return Result::Success();
+		return Core::Result::Success();
 	}
 
-	Result Seek(std::uint64_t frame) override
+	Core::Result Seek(std::uint64_t frame) override
 	{
 		if (!open_ || frame > FrameCount()) {
 			return InvalidFile("WAV seek position is outside the file");
 		}
 		position_ = frame;
-		return Result::Success();
+		return Core::Result::Success();
 	}
 
 	bool EndOfFile() const noexcept override
@@ -271,32 +271,32 @@ WavFileReader::WavFileReader()
 
 WavFileReader::~WavFileReader() = default;
 
-Result WavFileReader::Open(const AudioFile& file)
+Core::Result WavFileReader::Open(const AudioFile& file)
 {
 	return reader_->Open(file, AudioFileType::Wav);
 }
 
-Result WavFileReader::Open(const std::string& path)
+Core::Result WavFileReader::Open(const std::string& path)
 {
 	return Open(AudioFile(path, AudioFileType::Wav));
 }
 
-Result WavFileReader::Open(std::shared_ptr<const std::vector<std::byte>> buffer)
+Core::Result WavFileReader::Open(std::shared_ptr<const std::vector<std::byte>> buffer)
 {
 	return Open(AudioFile::FromMemory(std::move(buffer), AudioFileType::Wav));
 }
 
-Result WavFileReader::Read(AudioBuffer& destination)
+Core::Result WavFileReader::Read(AudioBuffer& destination)
 {
 	return reader_->Read(destination);
 }
 
-Result WavFileReader::Rewind()
+Core::Result WavFileReader::Rewind()
 {
 	return reader_->Rewind();
 }
 
-Result WavFileReader::Seek(std::uint64_t frame)
+Core::Result WavFileReader::Seek(std::uint64_t frame)
 {
 	return reader_->Seek(frame);
 }

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <LuAudio/Audio/Contracts/AudioFormat.h>
-#include <LuAudio/Audio/Contracts/Result.h>
+#include <LuAudio/Core/Result.h>
 #include <LuAudio/Audio/Processing/AudioBuffer.h>
 
 namespace LuAudio::Audio {
@@ -18,20 +18,20 @@ public:
      * @param format Output audio format.
      * @returns Operation result.
      */
-    virtual Result Open(const AudioFormat& format) = 0;
+    virtual Core::Result Open(const AudioFormat& format) = 0;
 
     /**
      * @summary Writes one block of audio frames.
      * @param buffer Audio block matching the opened format.
      * @returns Operation result.
      */
-    virtual Result Write(const AudioBuffer& buffer) = 0;
+    virtual Core::Result Write(const AudioBuffer& buffer) = 0;
 
     /**
      * @summary Finalizes the output and completes any container metadata.
      * @returns Operation result.
      */
-    virtual Result Finalize() = 0;
+    virtual Core::Result Finalize() = 0;
 
     /**
      * @summary Aborts output and discards incomplete sink state.

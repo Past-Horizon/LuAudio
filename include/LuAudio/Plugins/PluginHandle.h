@@ -2,7 +2,7 @@
 
 #include <LuAudio/Common.h>
 
-#include <LuAudio/Audio/Contracts/Result.h>
+#include <LuAudio/Core/Result.h>
 #include <LuAudio/Plugins/Contracts/PluginAbi.h>
 #include <LuAudio/Providers/Contracts/IPluginLibrary.h>
 
@@ -20,7 +20,7 @@ public:
     PluginHandle& operator=(const PluginHandle&) = delete;
 
     /** @summary Creates the plugin instance. */
-    Audio::Result Create(const PluginInstanceConfig& config);
+    Core::Result Create(const PluginInstanceConfig& config);
     /** @summary Processes one buffer. */
     bool Process(PluginAudioBuffer& buffer) noexcept;
     /** @summary Resets the plugin instance. */

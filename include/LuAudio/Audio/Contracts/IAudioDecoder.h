@@ -3,7 +3,7 @@
 #include <LuAudio/Common.h>
 
 #include <LuAudio/Audio/Contracts/AudioFormat.h>
-#include <LuAudio/Audio/Contracts/Result.h>
+#include <LuAudio/Core/Result.h>
 #include <LuAudio/Audio/Sources/AudioFile.h>
 
 namespace LuAudio::Audio {
@@ -29,16 +29,17 @@ public:
     * @param destination Destination for stream metadata.
      * @returns Operation result.
      */
-    virtual Result Open(const AudioFile& file, DecoderInfo& destination) = 0;
+    virtual Core::Result Open(const AudioFile& file, DecoderInfo& destination) = 0;
 
     /**
      * @summary Decodes up to the requested number of frames.
      * @param destination Destination for interleaved float32 samples.
      * @param maxFrames Maximum number of frames to decode.
-     * @param framesRead Receives the number of decoded frames.
+     * @param framesRead Receives the number of decoded frames on success. Its value
+     * is ignored on failure; frames from earlier successful calls remain valid.
      * @returns Operation result.
      */
-    virtual Result Read(std::vector<float>& destination, std::size_t maxFrames,
+    virtual Core::Result Read(std::vector<float>& destination, std::size_t maxFrames,
         std::size_t& framesRead) = 0;
 
     /**
@@ -46,7 +47,7 @@ public:
      * @param frame Position of the next frame to decode.
      * @returns Operation result.
      */
-    virtual Result Seek(std::uint64_t frame) = 0;
+    virtual Core::Result Seek(std::uint64_t frame) = 0;
 
     /**
      * @summary Checks whether the decoder has reached the end of its stream.

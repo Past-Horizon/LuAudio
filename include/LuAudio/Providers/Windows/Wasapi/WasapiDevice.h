@@ -21,20 +21,20 @@ public:
      * @param requestedConfig Requested stream settings.
      * @returns Operation result.
      */
-    Audio::Result Open(const Audio::AudioStreamConfig& requestedConfig);
+    Core::Result Open(const Audio::AudioStreamConfig& requestedConfig);
     /**
      * @summary Starts output using a render callback.
      * @param callback Callback used to fill output buffers.
      * @returns Operation result.
      */
-    Audio::Result Start(Audio::AudioCallback callback);
+    Core::Result Start(Audio::AudioCallback callback);
     /** @summary Reopens the current default output endpoint. */
-    Audio::Result Recover();
+    Core::Result Recover();
     /**
      * @summary Stops output.
      * @returns Operation result.
      */
-    Audio::Result Stop();
+    Core::Result Stop();
     /** @summary Closes the device and releases its resources. */
     void Close() noexcept;
     /**

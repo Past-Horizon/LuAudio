@@ -4,7 +4,7 @@
 
 #include <LuAudio/Audio/Contracts/AudioFormat.h>
 #include <LuAudio/Audio/Contracts/IAudioDecoder.h>
-#include <LuAudio/Audio/Contracts/Result.h>
+#include <LuAudio/Core/Result.h>
 #include <LuAudio/Audio/Processing/AudioBuffer.h>
 #include <LuAudio/Audio/Sources/AudioFile.h>
 #include <LuAudio/Audio/Sources/IAudioReader.h>
@@ -14,6 +14,7 @@
 #include <deque>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
 
 namespace LuAudio::Audio {
@@ -26,10 +27,10 @@ public:
     explicit StreamingAudioReader(std::unique_ptr<IAudioDecoder> decoder);
     ~StreamingAudioReader() override;
 
-    Result Open(const AudioFile& file, AudioFileType expectedType);
-    Result Read(AudioBuffer& destination) override;
-    Result Rewind() override;
-    Result Seek(std::uint64_t frame) override;
+    Core::Result Open(const AudioFile& file, AudioFileType expectedType);
+    Core::Result Read(AudioBuffer& destination) override;
+    Core::Result Rewind() override;
+    Core::Result Seek(std::uint64_t frame) override;
     bool IsOpen() const noexcept override;
     bool EndOfFile() const noexcept override;
     std::uint64_t Position() const noexcept override;
@@ -52,6 +53,7 @@ private:
     bool seekPending_ = false;
     bool open_ = false;
     bool decoderEnd_ = false;
+    std::optional<Core::Result> decoderError_;
     std::thread worker_;
     mutable std::mutex mutex_;
     std::condition_variable condition_;

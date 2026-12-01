@@ -3,6 +3,7 @@ out/
 node_modules/
 website/dist/
 __pycache__
+samples/Android/**
 
 # Visual Studio
 .vs/

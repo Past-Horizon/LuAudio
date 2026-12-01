@@ -4,6 +4,12 @@
 #include <LuAudio/Audio/Playback/AudioMixer.h>
 
 namespace LuAudio::Audio {
+namespace {
+
+const Core::Result kSourceEffectProcessingFailure =
+    Core::Result::Failure(Core::ResultCode::ProcessingFailed, "Audio mixer source effect processing failed");
+
+}
 
 void AudioMixer::Render(AudioBuffer& masterBuffer) noexcept
 {
@@ -63,8 +69,13 @@ void AudioMixer::Render(AudioBuffer& masterBuffer) noexcept
 
     for (const auto& sourceSnapshot : sources) {
         const auto& source = sourceSnapshot.entry;
+        if (source->renderError->HasError()) {
+            continue;
+        }
         if (sourceSnapshot.seekPending) {
-            if (!source->reader->Seek(sourceSnapshot.pendingSeekFrame).Succeeded()) {
+            const Core::Result seekResult = source->reader->Seek(sourceSnapshot.pendingSeekFrame);
+            if (!seekResult.Succeeded()) {
+                source->renderError->Latch(seekResult);
                 continue;
             }
             source->renderedPosition.store(source->reader->Position(), std::memory_order_release);
@@ -78,7 +89,9 @@ void AudioMixer::Render(AudioBuffer& masterBuffer) noexcept
         source->masterScratch.Resize(frameCount);
         source->masterScratch.Clear();
 
-        if (!source->reader->Read(source->sourceScratch).Succeeded()) {
+        const Core::Result readResult = source->reader->Read(source->sourceScratch);
+        if (!readResult.Succeeded()) {
+            source->renderError->Latch(readResult);
             continue;
         }
         source->renderedPosition.store(source->reader->Position(), std::memory_order_release);
@@ -115,6 +128,7 @@ void AudioMixer::Render(AudioBuffer& masterBuffer) noexcept
         }
 
         if (sourceSnapshot.effects && !sourceSnapshot.effects->Process(source->masterScratch)) {
+            source->renderError->Latch(kSourceEffectProcessingFailure);
             continue;
         }
 

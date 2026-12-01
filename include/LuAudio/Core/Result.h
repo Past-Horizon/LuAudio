@@ -2,7 +2,7 @@
 
 #include <LuAudio/Common.h>
 
-namespace LuAudio::Audio {
+namespace LuAudio::Core {
 
 /**
  * @summary Describes the result category returned by an operation.

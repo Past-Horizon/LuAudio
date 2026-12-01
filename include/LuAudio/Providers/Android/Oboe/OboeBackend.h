@@ -24,19 +24,19 @@ public:
      * @param requestedConfig Requested stream settings.
      * @returns Operation result.
      */
-    Audio::Result Open(const Audio::AudioStreamConfig& requestedConfig) override;
+    Core::Result Open(const Audio::AudioStreamConfig& requestedConfig) override;
     /**
      * @summary Starts audio rendering.
      * @returns Operation result.
      */
-    Audio::Result Start() override;
+    Core::Result Start() override;
     /** @summary Reopens the default Android output stream. */
-    Audio::Result Recover() override;
+    Core::Result Recover() override;
     /**
      * @summary Stops audio rendering.
      * @returns Operation result.
      */
-    Audio::Result Stop() override;
+    Core::Result Stop() override;
     /** @summary Stops and closes the stream. */
     void Close() noexcept override;
     /**

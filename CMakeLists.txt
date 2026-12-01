@@ -183,6 +183,20 @@ if (WIN32 OR ANDROID OR (UNIX AND NOT APPLE))
     target_compile_features(LuAudioGoldenDecoder PRIVATE cxx_std_20)
 endif()
 
+option(LUAUDIO_BUILD_TESTS "Build LuAudio core tests" OFF)
+if (LUAUDIO_BUILD_TESTS)
+    enable_testing()
+
+    add_executable(LuAudioTests
+        tests/Core/StreamingAudioReaderTests.cpp
+    )
+    target_link_libraries(LuAudioTests PRIVATE LuAudioCore)
+    target_compile_features(LuAudioTests PRIVATE cxx_std_20)
+
+    add_test(NAME LuAudioTests COMMAND LuAudioTests)
+    set_tests_properties(LuAudioTests PROPERTIES TIMEOUT 10)
+endif()
+
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/sdk/include/"
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/Automation/"

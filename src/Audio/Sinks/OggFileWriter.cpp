@@ -12,14 +12,14 @@ namespace LuAudio::Audio {
 
 namespace {
 
-Result InvalidFormat(const char* message)
+Core::Result InvalidFormat(const char* message)
 {
-    return Result::Failure(ResultCode::InvalidArgument, message);
+    return Core::Result::Failure(Core::ResultCode::InvalidArgument, message);
 }
 
-Result ProcessingFailure(const char* message)
+Core::Result ProcessingFailure(const char* message)
 {
-    return Result::Failure(ResultCode::ProcessingFailed, message);
+    return Core::Result::Failure(Core::ResultCode::ProcessingFailed, message);
 }
 
 bool WritePage(FILE* file, ogg_page& page)
@@ -89,7 +89,7 @@ OggFileWriter::~OggFileWriter()
     Abort();
 }
 
-Result OggFileWriter::Open(const AudioFormat& format)
+Core::Result OggFileWriter::Open(const AudioFormat& format)
 {
     Abort();
     if (path_.empty()) {
@@ -159,13 +159,13 @@ Result OggFileWriter::Open(const AudioFormat& format)
     }
 
     format_ = format;
-    return Result::Success();
+    return Core::Result::Success();
 }
 
-Result OggFileWriter::Write(const AudioBuffer& buffer)
+Core::Result OggFileWriter::Write(const AudioBuffer& buffer)
 {
     if (!open_ || finalized_) {
-        return Result::Failure(ResultCode::InvalidState, "Ogg output is not open");
+        return Core::Result::Failure(Core::ResultCode::InvalidState, "Ogg output is not open");
     }
     if (buffer.Format().sampleRate != format_.sampleRate ||
         buffer.Format().channelCount != format_.channelCount ||
@@ -209,13 +209,13 @@ Result OggFileWriter::Write(const AudioBuffer& buffer)
             }
         }
     }
-    return Result::Success();
+    return Core::Result::Success();
 }
 
-Result OggFileWriter::Finalize()
+Core::Result OggFileWriter::Finalize()
 {
     if (!open_ || finalized_) {
-        return Result::Failure(ResultCode::InvalidState, "Ogg output is not open");
+        return Core::Result::Failure(Core::ResultCode::InvalidState, "Ogg output is not open");
     }
 
     if (vorbis_analysis_wrote(&impl_->dsp, 0) != 0) {
@@ -245,7 +245,7 @@ Result OggFileWriter::Finalize()
     impl_->Reset();
     open_ = false;
     finalized_ = true;
-    return Result::Success();
+    return Core::Result::Success();
 }
 
 void OggFileWriter::Abort() noexcept

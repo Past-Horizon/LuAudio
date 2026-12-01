@@ -22,19 +22,19 @@ public:
      * @param requestedConfig Requested stream settings.
      * @returns Operation result.
      */
-    Audio::Result Open(const Audio::AudioStreamConfig& requestedConfig) override;
+    Core::Result Open(const Audio::AudioStreamConfig& requestedConfig) override;
     /**
      * @summary Starts output.
      * @returns Operation result.
      */
-    Audio::Result Start() override;
+    Core::Result Start() override;
     /** @summary Reopens the current default output endpoint. */
-    Audio::Result Recover() override;
+    Core::Result Recover() override;
     /**
      * @summary Stops output.
      * @returns Operation result.
      */
-    Audio::Result Stop() override;
+    Core::Result Stop() override;
     /** @summary Closes the backend. */
     void Close() noexcept override;
     /**

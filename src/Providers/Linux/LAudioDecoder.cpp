@@ -23,7 +23,7 @@ namespace LuAudio::Providers::Linux {
 
 namespace {
 
-Audio::Result Failure(Audio::ResultCode code, const char* message) { return Audio::Result::Failure(code, message); }
+Core::Result Failure(Core::ResultCode code, const char* message) { return Core::Result::Failure(code, message); }
 
 void LinkDecodedPad(GstElement*, GstPad* pad, gpointer userData)
 {
@@ -230,16 +230,16 @@ public:
 
     ~Implementation() { Close(); }
 
-    Audio::Result Open(const Audio::AudioFile& file, Audio::DecoderInfo& destination)
+    Core::Result Open(const Audio::AudioFile& file, Audio::DecoderInfo& destination)
     {
         destination = {};
         Close();
         if (!file.IsValid()) {
-            return Failure(Audio::ResultCode::InvalidArgument, "Audio source is invalid");
+            return Failure(Core::ResultCode::InvalidArgument, "Audio source is invalid");
         }
         auto* source = LMemoryStream::Create(file);
         if (source == nullptr) {
-            return Failure(Audio::ResultCode::InvalidArgument, "Unable to open Linux audio source");
+            return Failure(Core::ResultCode::InvalidArgument, "Unable to open Linux audio source");
         }
         pipeline_ = gst_pipeline_new("luaudio-decoder");
         auto* decoder = gst_element_factory_make("decodebin", "decoder");
@@ -254,7 +254,7 @@ public:
             if (resample != nullptr) gst_object_unref(resample);
             if (sink != nullptr) gst_object_unref(sink);
             Close();
-            return Failure(Audio::ResultCode::BackendUnavailable, "Required GStreamer plugins are unavailable");
+            return Failure(Core::ResultCode::BackendUnavailable, "Required GStreamer plugins are unavailable");
         }
         auto* caps = gst_caps_new_simple("audio/x-raw", "format", G_TYPE_STRING, "F32LE",
             "layout", G_TYPE_STRING, "interleaved", nullptr);
@@ -265,18 +265,18 @@ public:
         if (!gst_element_link(source, decoder) ||
             !gst_element_link_many(convert, resample, sink_, nullptr)) {
             Close();
-            return Failure(Audio::ResultCode::BackendUnavailable, "Unable to configure GStreamer audio conversion");
+            return Failure(Core::ResultCode::BackendUnavailable, "Unable to configure GStreamer audio conversion");
         }
         g_signal_connect(decoder, "pad-added", G_CALLBACK(LinkDecodedPad), convert);
         if (gst_element_set_state(pipeline_, GST_STATE_PAUSED) == GST_STATE_CHANGE_FAILURE ||
             gst_element_get_state(pipeline_, nullptr, nullptr, 5 * GST_SECOND) == GST_STATE_CHANGE_FAILURE ||
             !ReadCaps()) {
             Close();
-            return Failure(Audio::ResultCode::ProcessingFailed, "Unable to open Linux audio stream");
+            return Failure(Core::ResultCode::ProcessingFailed, "Unable to open Linux audio stream");
         }
         if (gst_element_set_state(pipeline_, GST_STATE_PLAYING) == GST_STATE_CHANGE_FAILURE) {
             Close();
-            return Failure(Audio::ResultCode::BackendUnavailable, "Unable to start GStreamer decoder");
+            return Failure(Core::ResultCode::BackendUnavailable, "Unable to start GStreamer decoder");
         }
         const GstClockTime discoveredDuration = DiscoverDuration(file);
         if (GST_CLOCK_TIME_IS_VALID(discoveredDuration)) {
@@ -312,15 +312,15 @@ public:
             Audio::ChannelLayout::Interleaved};
         destination.frameCount = frameCount_;
         open_ = true;
-        return Audio::Result::Success();
+        return Core::Result::Success();
     }
 
-    Audio::Result Read(std::vector<float>& destination, std::size_t maxFrames, std::size_t& framesRead)
+    Core::Result Read(std::vector<float>& destination, std::size_t maxFrames, std::size_t& framesRead)
     {
         destination.clear();
         framesRead = 0;
         if (!open_) {
-            return Failure(Audio::ResultCode::InvalidState, "Linux audio decoder is not open");
+            return Failure(Core::ResultCode::InvalidState, "Linux audio decoder is not open");
         }
         destination.reserve(maxFrames * channelCount_);
         while (framesRead < maxFrames) {
@@ -350,13 +350,13 @@ public:
             GstMapInfo map{};
             if (buffer == nullptr || !gst_buffer_map(buffer, &map, GST_MAP_READ)) {
                 gst_sample_unref(sample);
-                return Failure(Audio::ResultCode::ProcessingFailed, "Unable to read GStreamer audio buffer");
+                return Failure(Core::ResultCode::ProcessingFailed, "Unable to read GStreamer audio buffer");
             }
             const auto frameBytes = channelCount_ * sizeof(float);
             if (map.size % frameBytes != 0) {
                 gst_buffer_unmap(buffer, &map);
                 gst_sample_unref(sample);
-                return Failure(Audio::ResultCode::ProcessingFailed,
+                return Failure(Core::ResultCode::ProcessingFailed,
                     "GStreamer returned an incomplete interleaved audio frame");
             }
             const auto frameCount = map.size / frameBytes;
@@ -383,18 +383,18 @@ public:
             gst_buffer_unmap(buffer, &map);
             gst_sample_unref(sample);
         }
-        return Audio::Result::Success();
+        return Core::Result::Success();
     }
 
-    Audio::Result Seek(std::uint64_t frame)
+    Core::Result Seek(std::uint64_t frame)
     {
         if (!open_) {
-            return Failure(Audio::ResultCode::InvalidState, "Linux audio decoder is not open");
+            return Failure(Core::ResultCode::InvalidState, "Linux audio decoder is not open");
         }
         const auto timestamp = gst_util_uint64_scale(frame, GST_SECOND, sampleRate_);
         if (!gst_element_seek_simple(pipeline_, GST_FORMAT_TIME,
             static_cast<GstSeekFlags>(GST_SEEK_FLAG_FLUSH | GST_SEEK_FLAG_KEY_UNIT), timestamp)) {
-            return Failure(Audio::ResultCode::InvalidArgument, "Linux audio seek failed");
+            return Failure(Core::ResultCode::InvalidArgument, "Linux audio seek failed");
         }
         pending_.clear();
         pendingOffset_ = 0;
@@ -402,7 +402,7 @@ public:
         initialDelayFramesRemaining_ = frame == 0 ? initialDelayFrames_ : 0;
         position_ = frame;
         endOfFile_ = false;
-        return Audio::Result::Success();
+        return Core::Result::Success();
     }
 
     bool EndOfFile() const noexcept
@@ -474,15 +474,15 @@ private:
 LAudioDecoder::LAudioDecoder() : implementation_(std::make_unique<Implementation>()) {}
 LAudioDecoder::~LAudioDecoder() = default;
 
-Audio::Result LAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderInfo& destination)
+Core::Result LAudioDecoder::Open(const Audio::AudioFile& file, Audio::DecoderInfo& destination)
 {
     return implementation_->Open(file, destination);
 }
-Audio::Result LAudioDecoder::Read(std::vector<float>& destination, std::size_t maxFrames, std::size_t& framesRead)
+Core::Result LAudioDecoder::Read(std::vector<float>& destination, std::size_t maxFrames, std::size_t& framesRead)
 {
     return implementation_->Read(destination, maxFrames, framesRead);
 }
-Audio::Result LAudioDecoder::Seek(std::uint64_t frame) { return implementation_->Seek(frame); }
+Core::Result LAudioDecoder::Seek(std::uint64_t frame) { return implementation_->Seek(frame); }
 bool LAudioDecoder::EndOfFile() const noexcept { return implementation_->EndOfFile(); }
 
 }

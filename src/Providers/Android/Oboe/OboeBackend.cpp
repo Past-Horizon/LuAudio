@@ -11,16 +11,16 @@ namespace LuAudio::Providers::Android::Oboe {
 
 namespace {
 
-Audio::Result ToResult(oboe::Result result, const char* operation)
+Core::Result ToResult(oboe::Result result, const char* operation)
 {
     if (result == oboe::Result::OK) {
-        return Audio::Result::Success();
+        return Core::Result::Success();
     }
 
     const auto code = result == oboe::Result::ErrorIllegalArgument
-        ? Audio::ResultCode::InvalidArgument
-        : Audio::ResultCode::BackendUnavailable;
-    return Audio::Result::Failure(code, std::string(operation) + " failed: " + oboe::convertToText(result));
+        ? Core::ResultCode::InvalidArgument
+        : Core::ResultCode::BackendUnavailable;
+    return Core::Result::Failure(code, std::string(operation) + " failed: " + oboe::convertToText(result));
 }
 
 class DataCallback final : public oboe::AudioStreamDataCallback {
@@ -56,16 +56,16 @@ public:
         dataCallback_ = std::make_shared<DataCallback>(*this);
     }
 
-    Audio::Result Open(const Audio::AudioStreamConfig& requestedConfig)
+    Core::Result Open(const Audio::AudioStreamConfig& requestedConfig)
     {
         if (!requestedConfig.IsValid()) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::InvalidArgument,
+            return Core::Result::Failure(
+                Core::ResultCode::InvalidArgument,
                 "Invalid Oboe stream configuration");
         }
         if (stream_) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::InvalidState,
+            return Core::Result::Failure(
+                Core::ResultCode::InvalidState,
                 "Oboe backend is already open");
         }
 
@@ -94,19 +94,19 @@ public:
         actualConfig_.format.sampleRate = static_cast<std::uint32_t>(stream_->getSampleRate());
         actualConfig_.format.channelCount = static_cast<std::uint32_t>(stream_->getChannelCount());
         buffer_ = Audio::AudioBuffer(actualConfig_.format, requestedConfig.framesPerBuffer);
-        return Audio::Result::Success();
+        return Core::Result::Success();
     }
 
-    Audio::Result Start()
+    Core::Result Start()
     {
         if (!stream_) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::InvalidState,
+            return Core::Result::Failure(
+                Core::ResultCode::InvalidState,
                 "Oboe backend is not open");
         }
         if (running_) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::InvalidState,
+            return Core::Result::Failure(
+                Core::ResultCode::InvalidState,
                 "Oboe backend is already running");
         }
 
@@ -115,29 +115,29 @@ public:
             return ToResult(result, "Starting Oboe stream");
         }
         running_ = true;
-        return Audio::Result::Success();
+        return Core::Result::Success();
     }
 
-    Audio::Result Recover()
+    Core::Result Recover()
     {
         if (!requestedConfig_.IsValid()) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::InvalidState,
+            return Core::Result::Failure(
+                Core::ResultCode::InvalidState,
                 "Oboe backend has no configuration to recover");
         }
         Close();
         return Open(requestedConfig_);
     }
 
-    Audio::Result Stop()
+    Core::Result Stop()
     {
         if (!stream_) {
-            return Audio::Result::Failure(
-                Audio::ResultCode::InvalidState,
+            return Core::Result::Failure(
+                Core::ResultCode::InvalidState,
                 "Oboe backend is not open");
         }
         if (!running_) {
-            return Audio::Result::Success();
+            return Core::Result::Success();
         }
 
         const auto result = stream_->stop();
@@ -145,7 +145,7 @@ public:
             return ToResult(result, "Stopping Oboe stream");
         }
         running_ = false;
-        return Audio::Result::Success();
+        return Core::Result::Success();
     }
 
     void Close() noexcept
@@ -218,22 +218,22 @@ OboeBackend::OboeBackend()
 
 OboeBackend::~OboeBackend() = default;
 
-Audio::Result OboeBackend::Open(const Audio::AudioStreamConfig& requestedConfig)
+Core::Result OboeBackend::Open(const Audio::AudioStreamConfig& requestedConfig)
 {
     return implementation_->Open(requestedConfig);
 }
 
-Audio::Result OboeBackend::Start()
+Core::Result OboeBackend::Start()
 {
     return implementation_->Start();
 }
 
-Audio::Result OboeBackend::Recover()
+Core::Result OboeBackend::Recover()
 {
     return implementation_->Recover();
 }
 
-Audio::Result OboeBackend::Stop()
+Core::Result OboeBackend::Stop()
 {
     return implementation_->Stop();
 }

@@ -44,7 +44,7 @@ if (!result.Succeeded()) {
 Call `Start` to begin playback.
 
 ```cpp
-using LuAudio::Audio::Result;
+using LuAudio::Core::Result;
 
 Result result = player.Start();
 
@@ -72,7 +72,7 @@ If starting the backend fails, `Start` also attempts backend recovery. You can c
 `Seek` requests an absolute position in source frames. `Rewind` requests a seek to frame zero.
 
 ```cpp
-using LuAudio::Audio::Result;
+using LuAudio::Core::Result;
 
 Result result = player.Seek(48000);
 

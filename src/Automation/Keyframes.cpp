@@ -1,5 +1,5 @@
-#include <LuAudio/Automation/AutomationSet.h>
-#include <LuAudio/Automation/AutomationTrack.h>
+#include <LuAudio/Automation/KeyframesSet.h>
+#include <LuAudio/Automation/KeyframesTrack.h>
 
 #include <algorithm>
 #include <cmath>
@@ -7,9 +7,9 @@
 #include <utility>
 #include <vector>
 
-namespace LuAudio::Automation {
+namespace LuAudio::Keyframes {
 
-class AutomationTrack::Implementation final {
+class KeyframesTrack::Implementation final {
 public:
 	explicit Implementation(TrackDescription description)
 		: description_(description)
@@ -20,18 +20,18 @@ public:
 	std::vector<Point> points_;
 };
 
-AutomationTrack::AutomationTrack(TrackDescription description)
+KeyframesTrack::KeyframesTrack(TrackDescription description)
 	: implementation_(std::make_unique<Implementation>(description))
 {
 }
 
-AutomationTrack::~AutomationTrack() = default;
+KeyframesTrack::~KeyframesTrack() = default;
 
-AutomationTrack::AutomationTrack(AutomationTrack&&) noexcept = default;
+KeyframesTrack::KeyframesTrack(KeyframesTrack&&) noexcept = default;
 
-AutomationTrack& AutomationTrack::operator=(AutomationTrack&&) noexcept = default;
+KeyframesTrack& KeyframesTrack::operator=(KeyframesTrack&&) noexcept = default;
 
-bool AutomationTrack::SetPoint(std::uint64_t frame, float value)
+bool KeyframesTrack::SetPoint(std::uint64_t frame, float value)
 {
 	if (!std::isfinite(value) ||
 		value < implementation_->description_.minimum ||
@@ -55,7 +55,7 @@ bool AutomationTrack::SetPoint(std::uint64_t frame, float value)
 	return true;
 }
 
-bool AutomationTrack::RemovePoint(std::uint64_t frame) noexcept
+bool KeyframesTrack::RemovePoint(std::uint64_t frame) noexcept
 {
 	auto& points = implementation_->points_;
 	const auto iterator = std::lower_bound(
@@ -72,22 +72,22 @@ bool AutomationTrack::RemovePoint(std::uint64_t frame) noexcept
 	return true;
 }
 
-void AutomationTrack::Clear() noexcept
+void KeyframesTrack::Clear() noexcept
 {
 	implementation_->points_.clear();
 }
 
-std::size_t AutomationTrack::PointCount() const noexcept
+std::size_t KeyframesTrack::PointCount() const noexcept
 {
 	return implementation_->points_.size();
 }
 
-const Point* AutomationTrack::Points() const noexcept
+const Point* KeyframesTrack::Points() const noexcept
 {
 	return implementation_->points_.data();
 }
 
-float AutomationTrack::Evaluate(std::uint64_t frame) const noexcept
+float KeyframesTrack::Evaluate(std::uint64_t frame) const noexcept
 {
 	const auto& points = implementation_->points_;
 	if (points.empty()) {
@@ -119,7 +119,7 @@ float AutomationTrack::Evaluate(std::uint64_t frame) const noexcept
 	return static_cast<float>(left.value + (right.value - left.value) * progress);
 }
 
-std::size_t AutomationTrack::EvaluateBlock(
+std::size_t KeyframesTrack::EvaluateBlock(
 	std::uint64_t startFrame,
 	std::uint32_t frameCount,
 	TargetHandle target,
@@ -161,9 +161,9 @@ std::size_t AutomationTrack::EvaluateBlock(
 	return written;
 }
 
-bool AutomationSet::Set(
+bool KeyframesSet::Set(
 	TargetHandle target,
-	std::shared_ptr<const IAutomationTrack> track)
+	std::shared_ptr<const IKeyframesTrack> track)
 {
 	if (target == 0 || !track) {
 		return false;
@@ -181,7 +181,7 @@ bool AutomationSet::Set(
 	return true;
 }
 
-bool AutomationSet::Remove(TargetHandle target) noexcept
+bool KeyframesSet::Remove(TargetHandle target) noexcept
 {
 	const auto iterator = std::find_if(
 		entries_.begin(),
@@ -194,17 +194,17 @@ bool AutomationSet::Remove(TargetHandle target) noexcept
 	return true;
 }
 
-void AutomationSet::Clear() noexcept
+void KeyframesSet::Clear() noexcept
 {
 	entries_.clear();
 }
 
-std::size_t AutomationSet::Size() const noexcept
+std::size_t KeyframesSet::Size() const noexcept
 {
 	return entries_.size();
 }
 
-std::size_t AutomationSet::EvaluateBlock(
+std::size_t KeyframesSet::EvaluateBlock(
 	std::uint64_t startFrame,
 	std::uint32_t frameCount,
 	ControlEvent* output,

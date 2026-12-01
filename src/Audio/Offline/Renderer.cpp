@@ -4,8 +4,8 @@
 #include <limits>
 #include <thread>
 
-#include <LuAudio/Audio/Rendering/OfflineRenderer.h>
-#include <LuAudio/Utils/Diagnostics/Log.h>
+#include <LuAudio/Audio/Offline/Renderer.h>
+#include <LuAudio/Diagnostics/Logger.h>
 
 namespace LuAudio::Audio {
 
@@ -39,7 +39,7 @@ bool HasOnlyFiniteSamples(const AudioBuffer& buffer) noexcept
 
 const OfflineRenderer::Source::ControlBinding* FindBinding(
     const OfflineRenderer::Source& source,
-    Automation::TargetHandle target) noexcept
+    Keyframes::TargetHandle target) noexcept
 {
     const auto iterator = std::find_if(
         source.controlBindings.begin(),
@@ -50,23 +50,23 @@ const OfflineRenderer::Source::ControlBinding* FindBinding(
 
 }
 
-Result OfflineRenderer::Render(
+Core::Result OfflineRenderer::Render(
     IAudioReader& reader,
     IAudioSink& sink,
     AudioEffectChain* effects,
     std::size_t framesPerBlock)
 {
     if (!reader.IsOpen()) {
-        return Result::Failure(ResultCode::InvalidState, "Audio reader is not open");
+        return Core::Result::Failure(Core::ResultCode::InvalidState, "Audio reader is not open");
     }
     if (!reader.Format().IsValid()) {
-        return Result::Failure(ResultCode::InvalidArgument, "Audio reader format is invalid");
+        return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Audio reader format is invalid");
     }
     if (framesPerBlock == 0) {
-        return Result::Failure(ResultCode::InvalidArgument, "Offline render block size must be greater than zero");
+        return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Offline render block size must be greater than zero");
     }
 
-    const Result openResult = sink.Open(reader.Format());
+    const Core::Result openResult = sink.Open(reader.Format());
     if (!openResult.Succeeded()) {
         return openResult;
     }
@@ -80,7 +80,7 @@ Result OfflineRenderer::Render(
         block.Resize(frameCount);
 
         const std::uint64_t positionBeforeRead = reader.Position();
-        const Result readResult = reader.ReadFully(block);
+        const Core::Result readResult = reader.ReadFully(block);
         if (!readResult.Succeeded()) {
             sink.Abort();
             return readResult;
@@ -95,31 +95,31 @@ Result OfflineRenderer::Render(
         }
         if (framesRead > block.FrameCount()) {
             sink.Abort();
-            return Result::Failure(ResultCode::ProcessingFailed, "Audio reader advanced beyond its block");
+            return Core::Result::Failure(Core::ResultCode::ProcessingFailed, "Audio reader advanced beyond its block");
         }
         block.Resize(static_cast<std::size_t>(framesRead));
         if (effects != nullptr && !effects->Process(block)) {
             sink.Abort();
-            return Result::Failure(ResultCode::ProcessingFailed, "Offline effect processing failed");
+            return Core::Result::Failure(Core::ResultCode::ProcessingFailed, "Offline effect processing failed");
         }
 
-        const Result writeResult = sink.Write(block);
+        const Core::Result writeResult = sink.Write(block);
         if (!writeResult.Succeeded()) {
             sink.Abort();
             return writeResult;
         }
     }
 
-    const Result finalizeResult = sink.Finalize();
+    const Core::Result finalizeResult = sink.Finalize();
     if (!finalizeResult.Succeeded()) {
         sink.Abort();
     } else {
-        Utils::Log::Info("Offline render finished");
+        Diagnostics::Log::Info("Offline render finished");
     }
     return finalizeResult;
 }
 
-Result OfflineRenderer::RenderSources(
+Core::Result OfflineRenderer::RenderSources(
     std::vector<Source> sources,
     const AudioFormat& outputFormat,
     IAudioSink& sink,
@@ -127,31 +127,31 @@ Result OfflineRenderer::RenderSources(
     std::size_t framesPerBlock)
 {
     if (!outputFormat.IsValid()) {
-        return Result::Failure(ResultCode::InvalidArgument, "Offline output format is invalid");
+        return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Offline output format is invalid");
     }
     if (framesPerBlock == 0) {
-        return Result::Failure(ResultCode::InvalidArgument, "Offline render block size must be greater than zero");
+        return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Offline render block size must be greater than zero");
     }
     if (sources.empty()) {
-        return Result::Failure(ResultCode::InvalidArgument, "Offline render requires at least one source");
+        return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Offline render requires at least one source");
     }
 
     std::uint64_t totalFrames = 0;
     for (const auto& source : sources) {
         if (!source.reader || !source.reader->IsOpen()) {
-            return Result::Failure(ResultCode::InvalidArgument, "Offline source reader is not open");
+            return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Offline source reader is not open");
         }
         if (!source.reader->Format().IsValid() ||
             !source.reader->Format().CanMixInto(outputFormat)) {
-            return Result::Failure(ResultCode::InvalidArgument, "Offline source format is not supported");
+            return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Offline source format is not supported");
         }
         if (!std::isfinite(source.gain)) {
-            return Result::Failure(ResultCode::InvalidArgument, "Offline source gain must be finite");
+            return Core::Result::Failure(Core::ResultCode::InvalidArgument, "Offline source gain must be finite");
         }
         totalFrames = std::max(totalFrames, source.reader->FramesRemaining());
     }
 
-    const Result openResult = sink.Open(outputFormat);
+    const Core::Result openResult = sink.Open(outputFormat);
     if (!openResult.Succeeded()) {
         return openResult;
     }
@@ -182,7 +182,7 @@ Result OfflineRenderer::RenderSources(
                 frameCount,
                 static_cast<std::size_t>(source.reader->FramesRemaining())));
             sourceBuffer.Clear();
-            const Result readResult = source.reader->ReadFully(sourceBuffer);
+            const Core::Result readResult = source.reader->ReadFully(sourceBuffer);
             if (!readResult.Succeeded()) {
                 sink.Abort();
                 return readResult;
@@ -191,7 +191,7 @@ Result OfflineRenderer::RenderSources(
             if (framesRead == 0) {
                 if (!source.reader->EndOfFile()) {
                     sink.Abort();
-                    return Result::Failure(ResultCode::ProcessingFailed,
+                    return Core::Result::Failure(Core::ResultCode::ProcessingFailed,
                         "Offline source made no progress while remaining frames were reported");
                 }
                 continue;
@@ -213,11 +213,11 @@ Result OfflineRenderer::RenderSources(
             }
             if (!HasOnlyFiniteSamples(remapped)) {
                 sink.Abort();
-                return Result::Failure(ResultCode::ProcessingFailed,
+                return Core::Result::Failure(Core::ResultCode::ProcessingFailed,
                     "Offline source contains a non-finite sample");
             }
 
-            std::vector<Automation::ControlEvent> controls;
+            std::vector<Keyframes::ControlEvent> controls;
             if (source.controls) {
                 controls.resize(std::max<std::size_t>(
                     source.controls->Size(),
@@ -249,12 +249,12 @@ Result OfflineRenderer::RenderSources(
 
                 if (source.effects && !source.effects->Process(processed)) {
                     sink.Abort();
-                    return Result::Failure(ResultCode::ProcessingFailed,
+                    return Core::Result::Failure(Core::ResultCode::ProcessingFailed,
                         "Offline source effect processing failed");
                 }
                 if (!HasOnlyFiniteSamples(processed)) {
                     sink.Abort();
-                    return Result::Failure(ResultCode::ProcessingFailed,
+                    return Core::Result::Failure(Core::ResultCode::ProcessingFailed,
                         "Offline source effect produced a non-finite sample");
                 }
 
@@ -267,17 +267,17 @@ Result OfflineRenderer::RenderSources(
 
         if (masterEffects && !masterEffects->Process(master)) {
             sink.Abort();
-            return Result::Failure(ResultCode::ProcessingFailed,
+            return Core::Result::Failure(Core::ResultCode::ProcessingFailed,
                 "Offline master effect processing failed");
         }
         if (!HasOnlyFiniteSamples(master)) {
             sink.Abort();
-            return Result::Failure(ResultCode::ProcessingFailed,
+            return Core::Result::Failure(Core::ResultCode::ProcessingFailed,
                 "Offline master processing produced a non-finite sample");
         }
         LimitPeak(master);
 
-        const Result writeResult = sink.Write(master);
+        const Core::Result writeResult = sink.Write(master);
         if (!writeResult.Succeeded()) {
             sink.Abort();
             return writeResult;
@@ -285,7 +285,7 @@ Result OfflineRenderer::RenderSources(
         renderedFrames += frameCount;
     }
 
-    const Result finalizeResult = sink.Finalize();
+    const Core::Result finalizeResult = sink.Finalize();
     if (!finalizeResult.Succeeded()) {
         sink.Abort();
     }

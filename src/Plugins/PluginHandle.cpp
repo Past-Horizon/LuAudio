@@ -16,22 +16,22 @@ PluginHandle::~PluginHandle()
     }
 }
 
-Audio::Result PluginHandle::Create(const PluginInstanceConfig& config)
+Core::Result PluginHandle::Create(const PluginInstanceConfig& config)
 {
     if (instance_ != nullptr) {
-        return Audio::Result::Failure(
-            Audio::ResultCode::InvalidState,
+        return Core::Result::Failure(
+            Core::ResultCode::InvalidState,
             "Plugin instance already exists");
     }
 
     instance_ = descriptor_->create(&config);
     if (instance_ == nullptr) {
-        return Audio::Result::Failure(
-            Audio::ResultCode::ProcessingFailed,
+        return Core::Result::Failure(
+            Core::ResultCode::ProcessingFailed,
             "Plugin instance creation failed");
     }
 
-    return Audio::Result::Success();
+    return Core::Result::Success();
 }
 
 bool PluginHandle::Process(PluginAudioBuffer& buffer) noexcept
